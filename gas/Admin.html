@@ -13,7 +13,8 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{border-bottom:1
 <div class="card"><h1>ผู้ดูแล — ประชากรเป้าหมาย จังหวัดแม่ฮ่องสอน</h1><div id="who">กำลังตรวจสิทธิ์…</div></div>
 <div id="msg"></div>
 <div class="card" style="border-top-color:#14B8A6"><h2>1. นำเข้าไฟล์ Excel จาก HDC</h2>
- <label>เดือนของข้อมูล <select id="month"></select></label><label>ปี พ.ศ. <input id="year" type="number" min="2560" max="2599" style="width:90px"></label>
+ <p style="margin:0 0 8px">ขั้นที่ 1 เลือกเดือนและปีของข้อมูล · ขั้นที่ 2 เลือกไฟล์ Excel (ตั้งชื่อไฟล์อย่างไรก็ได้)</p>
+ <label>ข้อมูลนำเข้าเป็นเดือน <select id="month"></select></label><label>ปี พ.ศ. <select id="year"></select></label><br>
  <input type="file" id="file" accept=".xlsx,.xls">
  <div id="preview"></div><button id="stage" disabled>บันทึกเป็นชุดรอเผยแพร่</button></div>
 <div class="card" style="border-top-color:#8B5CF6"><h2>2. ชุดข้อมูล (เผยแพร่ / ย้อนกลับ)</h2><table id="snaps"></table></div>
@@ -26,7 +27,9 @@ var $ = function (i) { return document.getElementById(i); };
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 var pending = null;
 'มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม'.split(' ').forEach(function (m, i) { $('month').add(new Option(m, ('0' + (i + 1)).slice(-2))); });
-var t = new Date(); t.setDate(0); $('month').value = ('0' + (t.getMonth() + 1)).slice(-2); $('year').value = t.getFullYear() + 543;
+var t = new Date(); t.setDate(0);
+for (var y = new Date().getFullYear() + 544; y >= 2565; y--) $('year').add(new Option(y, y));
+function periodText() { return $('month').selectedOptions[0].text + ' ' + $('year').value; } $('month').value = ('0' + (t.getMonth() + 1)).slice(-2); $('year').value = t.getFullYear() + 543;
 function msg(text, cls) { var m = $('msg'); m.textContent = text; m.className = cls; m.style.display = text ? 'block' : 'none'; }
 function call(fn, arg, done) {
   msg('กำลังทำงาน…', 'busy'); document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
@@ -64,11 +67,11 @@ $('file').onchange = function () {
     pending = res.data; $('stage').disabled = false;
     var by = {};
     res.data.units.forEach(function (u) { var o = by[u[1]] || (by[u[1]] = [0, 0, 0]); o[0]++; for (var i = 0; i < u[6].length; i += 3) { o[1] += u[6][i + 1]; o[2] += u[6][i + 2]; } });
-    msg('อ่านไฟล์สำเร็จ รวม ' + res.total.toLocaleString() + ' คน' + (res.warnings.length ? '\nข้อสังเกต: ' + res.warnings.join(' · ') : ''), 'ok');
+    msg('อ่านไฟล์สำเร็จ · รอบข้อมูลที่เลือก: ' + periodText() + ' · รวม ' + res.total.toLocaleString() + ' คน' + (res.warnings.length ? '\nข้อสังเกต: ' + res.warnings.join(' · ') : ''), 'ok');
     $('preview').innerHTML = '<p>วันที่ข้อมูลในไฟล์: ' + esc(res.data.data_date) + '</p><table><tr><th>อำเภอ</th><th>หน่วยบริการ</th><th>Type 1</th><th>Type 3</th><th>รวม</th></tr>' +
       Object.keys(by).map(function (k) { var o = by[k]; return '<tr><td>' + esc(k) + '</td><td>' + o[0] + '</td><td>' + o[1].toLocaleString() + '</td><td>' + o[2].toLocaleString() + '</td><td>' + (o[1] + o[2]).toLocaleString() + '</td></tr>'; }).join('') + '</table><p></p>';
   }).catch(function (e) { msg('อ่านไฟล์ไม่ได้: ' + e.message, 'err'); });
 };
-$('stage').onclick = function () { call('apiStage', JSON.stringify(pending), function (r) { msg(r.message, r.ok ? 'ok' : 'err'); if (r.ok) { $('file').value = ''; reset(); load(true); } }); };
+$('stage').onclick = function () { if (!confirm('บันทึกเป็นข้อมูลรอบ ' + periodText() + ' ใช่หรือไม่')) return; call('apiStage', JSON.stringify(pending), function (r) { msg(r.message, r.ok ? 'ok' : 'err'); if (r.ok) { $('file').value = ''; reset(); load(true); } }); };
 load();
 </script></body></html>
