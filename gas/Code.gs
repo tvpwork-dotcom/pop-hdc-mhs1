@@ -3,14 +3,15 @@
  * Script Properties: SPREADSHEET_ID, ADMIN_EMAILS (ระบบตั้งให้), GITHUB_TOKEN, GITHUB_REPO, GITHUB_BRANCH, GITHUB_PATH
  * ฟังก์ชันที่ลงท้าย _ เรียกจากหน้าเว็บไม่ได้ ทุก api* ตรวจสิทธิ์ผู้ดูแลก่อนเสมอ
  */
-var APP_VERSION = '2.0.0';
+var APP_VERSION = '2.1.0';
 var CHUNK = 45000;
+var SEXCOL = ['Type1 ชาย','Type1 หญิง','Type3 ชาย','Type3 หญิง','ชาย','หญิง','ไม่ระบุเพศ'];
 var TABS = {
   SNAP: ['ชุดข้อมูล', ['batch_id','period','data_date','total','created_at','created_by','status','published_at','chunk_no','chunk_total','json']],
   LOG: ['ประวัติ', ['เวลา','ผู้ใช้','การทำงาน','batch_id','ผลลัพธ์','ข้อความ']],
-  POP: ['ประชากรรายอายุ', ['รอบข้อมูล','รหัสอำเภอ','อำเภอ','ตำบล','รหัสหน่วยบริการ','หน่วยบริการ','อายุ','Type1','Type3','รวม']],
-  AMP: ['สรุปรายอำเภอ', ['รอบข้อมูล','อำเภอ','Type1','Type3','รวม','0-5 ปี','6-14 ปี','15-34 ปี','35-59 ปี','60+ ปี','อายุ>120']],
-  UNIT: ['สรุปรายหน่วยบริการ', ['รอบข้อมูล','อำเภอ','รหัสหน่วยบริการ','หน่วยบริการ','Type1','Type3','รวม','0-5 ปี','6-14 ปี','15-34 ปี','35-59 ปี','60+ ปี','อายุ>120']]
+  POP: ['ประชากรรายอายุ', ['รอบข้อมูล','รหัสอำเภอ','อำเภอ','ตำบล','รหัสหน่วยบริการ','หน่วยบริการ','อายุ','Type1','Type3','รวม'].concat(SEXCOL)],
+  AMP: ['สรุปรายอำเภอ', ['รอบข้อมูล','อำเภอ','Type1','Type3','รวม','0-5 ปี','6-14 ปี','15-34 ปี','35-59 ปี','60+ ปี','อายุ>120'].concat(SEXCOL)],
+  UNIT: ['สรุปรายหน่วยบริการ', ['รอบข้อมูล','อำเภอ','รหัสหน่วยบริการ','หน่วยบริการ','Type1','Type3','รวม','0-5 ปี','6-14 ปี','15-34 ปี','35-59 ปี','60+ ปี','อายุ>120'].concat(SEXCOL)]
 };
 
 function doGet() {
@@ -58,19 +59,21 @@ function locked_(fn) {
 }
 
 /* ---------- ตรวจข้อมูลฝั่งเซิร์ฟเวอร์ ---------- */
+/** ความกว้างของข้อมูลแต่ละอายุ: แยกเพศ [อายุ,t1ช,t1ญ,t1?,t3ช,t3ญ,t3?] หรือแบบเดิม [อายุ,t1,t3] */
+function width_(d) { return d.sex ? 7 : 3; }
 function validate_(d) {
   if (!d || !/^25\d\d-(0[1-9]|1[0-2])$/.test(d.period)) return 'รอบข้อมูลไม่ถูกต้อง';
   if (!/^\d{4}-\d\d-\d\d$/.test(d.data_date)) return 'วันที่ข้อมูลไม่ถูกต้อง';
   if (!Array.isArray(d.units) || !d.units.length || d.units.length > 1000) return 'รายการหน่วยบริการไม่ถูกต้อง';
   for (var i = 0; i < d.units.length; i++) {
     var u = d.units[i];
-    if (!Array.isArray(u) || u.length !== 7 || !Array.isArray(u[6]) || u[6].length % 3) return 'โครงสร้างหน่วยบริการแถว ' + (i + 1) + ' ไม่ถูกต้อง';
+    if (!Array.isArray(u) || u.length !== 7 || !Array.isArray(u[6]) || u[6].length % width_(d)) return 'โครงสร้างหน่วยบริการแถว ' + (i + 1) + ' ไม่ถูกต้อง';
     for (var s = 0; s < 6; s++) if (typeof u[s] !== 'string' || u[s].length > 200) return 'ข้อความแถว ' + (i + 1) + ' ไม่ถูกต้อง';
     for (var j = 0; j < u[6].length; j++) { var v = u[6][j]; if (typeof v !== 'number' || v < 0 || v % 1) return 'ตัวเลขแถว ' + (i + 1) + ' ไม่ถูกต้อง'; }
   }
   return '';
 }
-function total_(d) { var t = 0; d.units.forEach(function (u) { for (var i = 0; i < u[6].length; i += 3) t += u[6][i + 1] + u[6][i + 2]; }); return t; }
+function total_(d) { var t = 0, w = width_(d); d.units.forEach(function (u) { u[6].forEach(function (v, i) { if (i % w) t += v; }); }); return t; }
 
 /* ---------- API ---------- */
 function apiStatus() {
@@ -116,7 +119,7 @@ function apiPublish(id) {
     periods.push(d);
     periods.sort(function (a, b) { return a.period < b.period ? 1 : -1; });
     periods = periods.slice(0, 24);
-    var put = githubPut_(JSON.stringify({ schema: 1, updated_at: now_(), periods: periods }), cur.sha, 'เผยแพร่ข้อมูลประชากร ' + d.period + ' (' + id + ')');
+    var put = githubPut_(JSON.stringify({ schema: 2, updated_at: now_(), periods: periods }), cur.sha, 'เผยแพร่ข้อมูลประชากร ' + d.period + ' (' + id + ')');
     if (!put.ok) { log_(user, 'PUBLISH', id, false, put.message); return { ok: false, message: put.message }; }
     writeTables_(periods);
     var sh = tab_('SNAP');
@@ -132,24 +135,28 @@ function apiPublish(id) {
 function writeTables_(periods) {
   var pop = [], amp = {}, unit = [], G = [[0, 5], [6, 14], [15, 34], [35, 59], [60, 120], [121, 9999]];
   periods.forEach(function (p) {
+    var w = width_(p), none = ['', '', '', '', '', '', ''];
     p.units.forEach(function (u) {
-      var s = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-      for (var i = 0; i < u[6].length; i += 3) {
-        var age = u[6][i], a = u[6][i + 1], b = u[6][i + 2];
-        pop.push(["'" + p.period, u[0], safe_(u[1]), safe_(u[3]), u[4], safe_(u[5]), age, a, b, a + b]);
+      var s = [0, 0, 0, 0, 0, 0, 0, 0, 0].concat(p.sex ? [0, 0, 0, 0, 0, 0, 0] : none);
+      for (var i = 0; i < u[6].length; i += w) {
+        var c = u[6].slice(i, i + w), age = c[0], a = p.sex ? c[1] + c[2] + c[3] : c[1], b = p.sex ? c[4] + c[5] + c[6] : c[2];
+        var x = p.sex ? [c[1], c[2], c[4], c[5], c[1] + c[4], c[2] + c[5], c[3] + c[6]] : none;
+        pop.push(["'" + p.period, u[0], safe_(u[1]), safe_(u[3]), u[4], safe_(u[5]), age, a, b, a + b].concat(x));
+        if (p.sex) x.forEach(function (v, k) { s[9 + k] += v; });
         s[0] += a; s[1] += b; s[2] += a + b;
         G.forEach(function (g, k) { if (age >= g[0] && age <= g[1]) s[3 + k] += a + b; });
       }
       unit.push(["'" + p.period, safe_(u[1]), u[4], safe_(u[5])].concat(s));
       var key = p.period + '|' + u[1];
       if (!amp[key]) amp[key] = ["'" + p.period, safe_(u[1])].concat(s);
-      else s.forEach(function (v, k) { amp[key][2 + k] += v; });
+      else s.forEach(function (v, k) { if (v !== '') amp[key][2 + k] += v; });
     });
   });
   replace_('POP', pop); replace_('AMP', Object.keys(amp).map(function (k) { return amp[k]; })); replace_('UNIT', unit);
 }
 function replace_(k, data) {
   var sh = tab_(k), w = TABS[k][1].length;
+  sh.getRange(1, 1, 1, w).setValues([TABS[k][1]]).setFontWeight('bold').setBackground('#2563EB').setFontColor('#ffffff');
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, w).clearContent();
   if (!data.length) return;
   if (sh.getMaxRows() < data.length + 1) sh.insertRowsAfter(sh.getMaxRows(), data.length + 1 - sh.getMaxRows());
