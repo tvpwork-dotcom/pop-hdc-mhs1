@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="th"><head><base target="_top"><meta charset="utf-8">
+<style>
+body{margin:0;background:#F0F4F8;color:#1E293B;font:15px/1.5 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif}.app{max-width:1100px;margin:auto;padding:16px}
+.card{background:#fff;border:1px solid #E2E8F0;border-top:4px solid #3B82F6;border-radius:12px;padding:16px;margin-bottom:14px;overflow:auto}
+h1{color:#2563EB;font-size:1.4rem;margin:0}h2{font-size:1.05rem;margin:0 0 10px}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 14px;background:#2563EB;color:#fff;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+select,input{font:inherit;padding:7px;border:1px solid #CBD5E1;border-radius:8px;margin:0 10px 8px 0}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{border-bottom:1px solid #E2E8F0;padding:7px;text-align:left}th{background:#EFF6FF}
+#msg{position:sticky;top:0;padding:10px 14px;border-radius:8px;margin:10px 0;display:none;white-space:pre-line}
+.ok{background:#D1FAE5}.err{background:#FEE2E2}.busy{background:#FEF3C7}
+</style></head><body><div class="app">
+<div class="card"><h1>ผู้ดูแล — ประชากรเป้าหมาย จังหวัดแม่ฮ่องสอน</h1><div id="who">กำลังตรวจสิทธิ์…</div></div>
+<div id="msg"></div>
+<div class="card" style="border-top-color:#14B8A6"><h2>1. นำเข้าไฟล์ Excel จาก HDC</h2>
+ <label>เดือนของข้อมูล <select id="month"></select></label><label>ปี พ.ศ. <input id="year" type="number" min="2560" max="2599" style="width:90px"></label>
+ <input type="file" id="file" accept=".xlsx,.xls">
+ <div id="preview"></div><button id="stage" disabled>บันทึกเป็นชุดรอเผยแพร่</button></div>
+<div class="card" style="border-top-color:#8B5CF6"><h2>2. ชุดข้อมูล (เผยแพร่ / ย้อนกลับ)</h2><table id="snaps"></table></div>
+<div class="card" style="border-top-color:#F97316"><h2>3. ประวัติการทำงาน</h2><table id="log"></table></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<?!= include_('Parse') ?>
+<script>
+var $ = function (i) { return document.getElementById(i); };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+var pending = null;
+'มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม'.split(' ').forEach(function (m, i) { $('month').add(new Option(m, ('0' + (i + 1)).slice(-2))); });
+var t = new Date(); t.setDate(0); $('month').value = ('0' + (t.getMonth() + 1)).slice(-2); $('year').value = t.getFullYear() + 543;
+function msg(text, cls) { var m = $('msg'); m.textContent = text; m.className = cls; m.style.display = text ? 'block' : 'none'; }
+function call(fn, arg, done) {
+  msg('กำลังทำงาน…', 'busy'); document.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+  var finish = function () { document.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); $('stage').disabled = !pending; };
+  var r = google.script.run.withSuccessHandler(function (x) { finish(); done(x); }).withFailureHandler(function (e) { finish(); msg(e.message, 'err'); });
+  if (arg === undefined) r[fn](); else r[fn](arg);
+}
+function table(id, head, rows) { $(id).innerHTML = '<tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr>' + rows.join(''); }
+function load(keep) {
+  var prev = $('msg').textContent, cls = $('msg').className;
+  call('apiStatus', undefined, function (s) {
+    msg(keep ? prev : '', cls);
+    $('who').innerHTML = 'ผู้ใช้: ' + esc(s.user) + ' · <a href="' + esc(s.sheet_url) + '" target="_blank">เปิด Google Sheet</a> · GitHub: ' + esc(s.repo) + (s.github ? ' ✅' : ' ⚠️ ยังไม่ได้ตั้ง token');
+    table('snaps', ['ชุด', 'รอบ', 'วันที่ข้อมูล', 'ประชากรรวม', 'สถานะ', ''], s.snaps.map(function (x) {
+      return '<tr><td>' + esc(x.id) + '</td><td>' + esc(x.period) + '</td><td>' + esc(x.data_date) + '</td><td>' + Number(x.total).toLocaleString() + '</td><td>' + esc(x.status) + '</td><td><button data-id="' + esc(x.id) + '" data-p="' + esc(x.period) + '">' + (x.status === 'รอเผยแพร่' ? 'เผยแพร่' : 'เผยแพร่ชุดนี้อีกครั้ง') + '</button></td></tr>';
+    }));
+    table('log', ['เวลา', 'ผู้ใช้', 'งาน', 'ชุด', 'ผล', 'ข้อความ'], s.log.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }));
+  });
+}
+$('snaps').onclick = function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (!confirm('ยืนยันเผยแพร่ข้อมูลรอบ ' + b.dataset.p + ' สู่สาธารณะ?')) return;
+  call('apiPublish', b.dataset.id, function (r) { msg(r.message, r.ok ? 'ok' : 'err'); load(true); });
+};
+function reset() { pending = null; $('stage').disabled = true; $('preview').innerHTML = ''; }
+$('month').onchange = $('year').onchange = function () { $('file').value = ''; reset(); };
+$('file').onchange = function () {
+  reset(); var f = this.files[0]; if (!f) return;
+  if (f.size > 15e6) return msg('ไฟล์ใหญ่เกิน 15 MB', 'err');
+  msg('กำลังอ่านไฟล์…', 'busy');
+  f.arrayBuffer().then(function (buf) {
+    var wb = XLSX.read(buf, { cellDates: true });
+    var res = PopParse.build(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }), $('year').value + '-' + $('month').value);
+    if (res.errors.length) return msg('ไฟล์ไม่ผ่านการตรวจ:\n' + res.errors.join('\n'), 'err');
+    pending = res.data; $('stage').disabled = false;
+    var by = {};
+    res.data.units.forEach(function (u) { var o = by[u[1]] || (by[u[1]] = [0, 0, 0]); o[0]++; for (var i = 0; i < u[6].length; i += 3) { o[1] += u[6][i + 1]; o[2] += u[6][i + 2]; } });
+    msg('อ่านไฟล์สำเร็จ รวม ' + res.total.toLocaleString() + ' คน' + (res.warnings.length ? '\nข้อสังเกต: ' + res.warnings.join(' · ') : ''), 'ok');
+    $('preview').innerHTML = '<p>วันที่ข้อมูลในไฟล์: ' + esc(res.data.data_date) + '</p><table><tr><th>อำเภอ</th><th>หน่วยบริการ</th><th>Type 1</th><th>Type 3</th><th>รวม</th></tr>' +
+      Object.keys(by).map(function (k) { var o = by[k]; return '<tr><td>' + esc(k) + '</td><td>' + o[0] + '</td><td>' + o[1].toLocaleString() + '</td><td>' + o[2].toLocaleString() + '</td><td>' + (o[1] + o[2]).toLocaleString() + '</td></tr>'; }).join('') + '</table><p></p>';
+  }).catch(function (e) { msg('อ่านไฟล์ไม่ได้: ' + e.message, 'err'); });
+};
+$('stage').onclick = function () { call('apiStage', JSON.stringify(pending), function (r) { msg(r.message, r.ok ? 'ok' : 'err'); if (r.ok) { $('file').value = ''; reset(); load(true); } }); };
+load();
+</script></body></html>

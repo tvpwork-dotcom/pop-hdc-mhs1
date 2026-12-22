@@ -1,0 +1,43 @@
+<script>
+/* แปลงแถวจากไฟล์ HDC เป็นชุดข้อมูลแบบกะทัดรัด (ใช้ร่วมกับหน้า Admin และ tools/build-seed.js) */
+var PopParse = (function () {
+  var REQUIRED = ['amp_code','amp_name','tmb_code','tmb_name','hospcode','hospname','age_year','pop_type1','pop_type3','pop_total','data_date'];
+  function isoDate(v) {
+    if (v instanceof Date) return new Date(v.getTime() + 43200000).toISOString().slice(0, 10);
+    if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10);
+    return String(v || '').slice(0, 10);
+  }
+  function build(rows, period) {
+    var errors = [], warnings = [];
+    if (!rows.length) return { errors: ['ไฟล์ไม่มีข้อมูล'], warnings: [] };
+    var miss = REQUIRED.filter(function (k) { return !(k in rows[0]); });
+    if (miss.length) return { errors: ['ไม่พบคอลัมน์: ' + miss.join(', ')], warnings: [] };
+    var units = {}, dates = {}, unknown = 0, old = 0, total = 0;
+    rows.forEach(function (r, i) {
+      var age = Number(r.age_year), t1 = Number(r.pop_type1 || 0), t3 = Number(r.pop_type3 || 0);
+      if (r.age_year === '' || r.age_year == null || !(age >= 0) || age % 1 || !(t1 >= 0) || !(t3 >= 0) || t1 % 1 || t3 % 1) { errors.push('แถว ' + (i + 2) + ': อายุหรือจำนวนไม่ถูกต้อง'); return; }
+      if (Number(r.pop_total) !== t1 + t3) { errors.push('แถว ' + (i + 2) + ': pop_total ไม่เท่ากับ type1+type3'); return; }
+      var hosp = String(r.hospcode || '0'), amp = String(r.amp_code || '');
+      var key = amp + '|' + String(r.tmb_code || '') + '|' + hosp;
+      var u = units[key] || (units[key] = { head: [amp, String(r.amp_name || 'ไม่ระบุพื้นที่'), String(r.tmb_code || ''), String(r.tmb_name || 'ไม่ระบุ'), hosp, String(r.hospname || 'ไม่ระบุหน่วยบริการ').replace(/\s+/g, ' ').trim()], ages: {} });
+      var a = u.ages[age] || (u.ages[age] = [0, 0]); a[0] += t1; a[1] += t3;
+      total += t1 + t3; if (!amp || hosp === '0') unknown += t1 + t3; if (age > 120) old += t1 + t3;
+      dates[isoDate(r.data_date)] = 1;
+    });
+    var ds = Object.keys(dates);
+    if (ds.length > 1) warnings.push('มีวันที่ข้อมูลหลายค่า: ' + ds.join(', '));
+    if (unknown) warnings.push('ไม่ระบุอำเภอ/หน่วยบริการ ' + unknown.toLocaleString() + ' คน');
+    if (old) warnings.push('อายุเกิน 120 ปี ' + old.toLocaleString() + ' คน');
+    var list = Object.keys(units).sort(function (x, y) {
+      var p = units[x].head, q = units[y].head;
+      return (Number(p[0] || 9999) - Number(q[0] || 9999)) || (Number(p[4]) - Number(q[4]));
+    }).map(function (k) {
+      var u = units[k], flat = [];
+      Object.keys(u.ages).map(Number).sort(function (a, b) { return a - b; }).forEach(function (a) { flat.push(a, u.ages[a][0], u.ages[a][1]); });
+      return u.head.concat([flat]);
+    });
+    return { errors: errors.slice(0, 20), warnings: warnings, total: total, data: { period: period, data_date: ds.sort().pop(), units: list } };
+  }
+  return { build: build };
+})();
+</script>
