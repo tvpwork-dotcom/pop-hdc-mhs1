@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="version_261222135841">
+<meta name="app-version" content="version_261222142622">
 <title>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน (HDC)</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +47,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <div class="app">
 <header class="header">
  <div><div class="kicker">จังหวัดแม่ฮ่องสอน | POPULATION TARGET DASHBOARD</div><h1>👥 ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ</h1><span class="tag b" id="tagP">…</span><span class="tag" id="tagS">แหล่งข้อมูล: HDC · Type 1, 3</span></div>
- <div class="np"><button class="btn big" id="xlAll">⬇ Excel ทุกมิติ</button> <button class="btn" id="home">⌂ หน้าหลัก</button> <button class="btn" onclick="print()">🖨 Print / PDF</button></div>
+ <div class="np"><button class="btn big" id="xlAll">⬇ Excel ทุกมิติ</button> <button class="btn" id="adminBtn">🔐 เข้าสู่ระบบผู้ดูแล</button> <button class="btn" id="home">⌂ หน้าหลัก</button> <button class="btn" onclick="print()">🖨 Print / PDF</button></div>
 </header>
 <div class="filters np">
  <label>รอบข้อมูล<select id="fP"></select></label><label>อำเภอ<select id="fA"></select></label><label>ตำบล (ที่ตั้งหน่วยบริการ)<select id="fM"></select></label><label>หน่วยบริการ<select id="fU"></select></label>
@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <nav class="tabs np" id="tabs" role="tablist"></nav>
 <div class="kpis" id="kpis"></div>
 <main class="grid" id="main"></main>
-<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261222135841</span></footer>
+<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261222142622</span></footer>
 </div>
 <script src="vendor/chart.umd.js"></script><script src="vendor/chartjs-plugin-datalabels.min.js"></script><script src="vendor/xlsx.bundle.js"></script>
 <script>
@@ -92,7 +92,7 @@ function ws_(title,aoa){const ws=XLSX.utils.aoa_to_sheet([[title],[context()+" |
  aoa.forEach((row,i)=>row.forEach((v,c)=>{const x=ws[XLSX.utils.encode_cell({r:i+3,c})];if(!x)return;const tot=row[0]==="รวมทั้งหมด";
   x.s={border:BD,font:{bold:!i||tot,color:{rgb:i?"1E293B":"FFFFFF"}}};if(!i)x.s.fill={fgColor:{rgb:"2563EB"}};else if(tot)x.s.fill={fgColor:{rgb:"DBEAFE"}};if(typeof v==="number")x.z=Number.isInteger(v)?"#,##0":"#,##0.0";}));
  return ws;}
-function save(list,key){const wb=XLSX.utils.book_new(),used={};list.forEach(([t,a])=>{let n=t.replace(/[\[\]:*?\/\\]/g," ").slice(0,28);if(used[n])n+=" "+(++used[n]);else used[n]=1;XLSX.utils.book_append_sheet(wb,ws_(t,a),n);});XLSX.writeFile(wb,"MHS_population_"+S.p+"_"+key+".xlsx",{compression:true});}
+function save(list,key){const seen=new Set();list=list.filter(([t,a])=>{const k=t+JSON.stringify(a);return!seen.has(k)&&seen.add(k);});const wb=XLSX.utils.book_new(),used={};list.forEach(([t,a])=>{let n=t.replace(/[\[\]:*?\/\\]/g," ").slice(0,28);if(used[n])n+=" "+(++used[n]);else used[n]=1;XLSX.utils.book_append_sheet(wb,ws_(t,a),n);});XLSX.writeFile(wb,"MHS_population_"+S.p+"_"+key+".xlsx",{compression:true});}
 
 /* ---------- การ์ด ---------- */
 function htmlTable(aoa,textCols,limit){const rows=aoa.slice(1),cut=limit&&rows.length>limit?rows.slice(0,limit):rows;
@@ -131,17 +131,27 @@ function indices(us){const g=S.g,lo=S.lo,hi=S.hi;S.g="all";const c=sum(us,0,14),
  const ages=new Array(121).fill(0);us.forEach(u=>u.d.forEach(r=>{if(r[0]<=120)ages[r[0]]+=S.t==="1"?r[1]:S.t==="3"?r[2]:r[1]+r[2];}));let k=0,med=0;for(;med<121;med++){k+=ages[med];if(k*2>=all)break;}
  S.g=g;S.lo=lo;S.hi=hi;const r=(a,b)=>b?Math.round(a/b*1000)/10:0;return{c,w,e,all,dep:r(c+e,w),aging:r(e,c),elder:r(e,all),med:all?med:0};}
 
+/* ปิรามิดอายุแบบรวมเพศ: แท่งกึ่งกลาง ความกว้าง = จำนวนคน (ข้อมูลต้นฉบับไม่มีเพศ) */
+function pyramid(us){const b=BANDS.slice(0,-1).reverse(),labels=b.map(x=>x[0]),v=b.map(x=>sum(us,x[1],x[2])),t=v.reduce((a,c)=>a+c,0),m=Math.max(1,...v),title="ปิรามิดประชากร (รวมเพศ)";
+ const col=b.map(x=>x[1]>=60?"#EC4899":x[1]>=15?"#3B82F6":"#14B8A6"),aoa=[["ช่วงอายุ (ปี)","จำนวน (คน)","ร้อยละ"],...labels.map((l,i)=>[l,v[i],t?Math.round(v[i]/t*1000)/10:0])];
+ const el=card(title,"#8B5CF6",false,'<div class="chart" style="height:580px"><canvas></canvas></div><div class="an"><b>วิเคราะห์กราฟ:</b> '+analyze(labels,S1(v),{})+' · ความกว้างแท่งคือจำนวนคนรวมทุกเพศ (ไฟล์ต้นทางไม่มีข้อมูลเพศ) · เขียว ต่ำกว่า 15 ปี ฟ้า 15–59 ปี ชมพู 60 ปีขึ้นไป</div><details><summary>ตารางข้อมูลที่ใช้ในกราฟ ('+labels.length+' แถว)</summary>'+htmlTable(aoa,1)+'</details>');
+ xlButton(el,title,aoa,"pyramid");
+ CH.push(new Chart(el.querySelector("canvas"),{type:"bar",data:{labels,datasets:[{label:"จำนวน (คน)",data:v.map(n=>[-n/2,n/2]),backgroundColor:col,barPercentage:1,categoryPercentage:.9}]},
+  options:{indexAxis:"y",layout:{padding:{right:12}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>nf(v[c.dataIndex])+" คน ("+pc(v[c.dataIndex],t)+")"}},datalabels:{display:true,anchor:"end",align:"end",clamp:true,color:"#334155",font:{size:10,weight:"700"},formatter:(_,c)=>nf(v[c.dataIndex])}},
+   scales:{x:{min:-m*.62,max:m*.62,ticks:{display:false}},y:{title:{display:true,text:"ช่วงอายุ (ปี)"}}}}}));}
+
 /* ---------- แท็บ ---------- */
 const VIEW={
 over(us){const am=by(us,"a"),tot=sum(us);
  chart("ประชากรรายอำเภอ","#8B5CF6",am.map(x=>x[0]),S1(am.map(x=>sum(x[1])),"#8B5CF6"),{half:true,horizontal:true,dim:"อำเภอ"});
  chart("สัดส่วนกลุ่มวัย","#EC4899",AG.map(g=>g[0]),S1(AG.map(g=>sum(us,g[1],g[2])),null),{half:true,type:"doughnut",dim:"กลุ่มวัย"});
  chart("ประชากร Type 1 และ Type 3 รายอำเภอ","#0EA5E9",am.map(x=>x[0]),[{label:"Type 1",data:am.map(x=>sum(x[1],0,999,"1")),color:"#3B82F6"},{label:"Type 3",data:am.map(x=>sum(x[1],0,999,"3")),color:"#F97316"}],{stacked:true,dim:"อำเภอ",note:"เปรียบเทียบองค์ประกอบทะเบียนประชากรรายอำเภอ (กราฟนี้แสดงทั้งสอง Type เสมอ)"});
+ pyramid(us);
  tableCard("สรุปรายอำเภอ","#14B8A6",[["อำเภอ",...HEAD],...am.map(([a,l])=>[a,...nums(l)]),["รวมทั้งหมด",...nums(us)]]);},
 age(us){const b=BANDS.slice(0,-1);
+ pyramid(us);
  chart("โครงสร้างอายุ ช่วงละ 5 ปี","#0EA5E9",b.map(x=>x[0]),S1(b.map(x=>sum(us,x[1],x[2])),"#0EA5E9"),{dim:"ช่วงอายุ"});
- chart("โครงสร้างอายุ 5 ปี (แนวปิรามิดรวมเพศ)","#8B5CF6",b.map(x=>x[0]).reverse(),S1(b.map(x=>sum(us,x[1],x[2])).reverse(),"#8B5CF6"),{horizontal:true,half:true,dim:"ช่วงอายุ"});
- const am=by(us,"a");chart("โครงสร้างกลุ่มวัยรายอำเภอ (ร้อยละ)","#EC4899",am.map(x=>x[0]),pctSets(groupSets(am)).map(s=>s),{horizontal:true,stacked:true,percent:true,half:true,unit:"%",dim:"อำเภอ"});
+ const am=by(us,"a");chart("โครงสร้างกลุ่มวัยรายอำเภอ (ร้อยละ)","#EC4899",am.map(x=>x[0]),pctSets(groupSets(am)).map(s=>s),{horizontal:true,stacked:true,percent:true,unit:"%",dim:"อำเภอ"});
  const ages=[...Array(101).keys()];chart("ประชากรรายอายุ 0–100 ปี","#14B8A6",ages.map(String),S1(ages.map(a=>sum(us,a,a)),"#14B8A6"),{type:"line",dim:"อายุ (ปี)"});
  const rows=am.concat([["รวมทั้งหมด",us]]).map(([a,l])=>{const x=indices(l);return[a,x.all,x.c,x.w,x.e,x.elder,x.dep,x.aging,x.med];});
  tableCard("ดัชนีโครงสร้างประชากร","#F97316",[["อำเภอ","ประชากร ≤120 ปี","เด็ก 0–14","วัยแรงงาน 15–59","สูงอายุ 60+","ร้อยละผู้สูงอายุ","อัตราส่วนพึ่งพิงรวม","ดัชนีการสูงวัย","อายุมัธยฐาน (ปี)"],...rows]);
@@ -225,5 +235,14 @@ $("home").onclick=()=>{reset();scrollTo({top:0,behavior:"smooth"});};
 $("xlAll").onclick=()=>{const keep=tab,list=[];for(const t of["over","age","amp","unit","target","quality"]){tab=t;render();list.push(...SHEETS);}tab=keep;render();save(list,"all");};
 fetch("data/population.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{DB=d;options("fP","",d.periods.map(p=>[p.period,plabel(p.period)]),d.periods[0].period);reset();})
 .catch(e=>{$("main").innerHTML='<div class="note">โหลดข้อมูลไม่ได้ ('+esc(e.message)+') — หน้านี้ต้องเปิดผ่านเว็บ (GitHub Pages) ไม่ใช่ดับเบิลคลิกไฟล์</div>';});
+</script>
+<dialog id="adminDlg" style="border:0;border-radius:12px;border-top:4px solid #3B82F6;padding:20px;max-width:420px"><h3 style="margin:0 0 8px">ระบบผู้ดูแลยังไม่เปิดใช้งาน</h3><p>ต้องติดตั้งหลังบ้าน Google Apps Script ก่อน แล้วใส่ลิงก์ Web app ในไฟล์ <code>config.js</code></p><form method="dialog"><button class="btn">ปิด</button></form></dialog>
+<script src="config.js"></script>
+<script>
+document.getElementById('adminBtn').onclick = function () {
+  var u = window.ADMIN_URL || '';
+  if (/^https:\/\/script\.google\.com\//.test(u)) window.open(u, '_blank', 'noopener');
+  else document.getElementById('adminDlg').showModal();
+};
 </script>
 </body></html>
