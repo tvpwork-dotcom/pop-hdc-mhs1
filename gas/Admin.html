@@ -15,7 +15,7 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{border-bottom:1
 <div class="card" style="border-top-color:#14B8A6"><h2>1. นำเข้าไฟล์ Excel จาก HDC</h2>
  <p style="margin:0 0 8px">ขั้นที่ 1 เลือกเดือนและปีของข้อมูล · ขั้นที่ 2 เลือกไฟล์ Excel (ตั้งชื่อไฟล์อย่างไรก็ได้)</p>
  <label>ข้อมูลนำเข้าเป็นเดือน <select id="month"></select></label><label>ปี พ.ศ. <select id="year"></select></label><br>
- <input type="file" id="file" accept=".xlsx,.xls">
+ <input type="file" id="file" accept=".xlsx,.xls"> <button id="tpl" type="button" style="background:#059669">⬇ ดาวน์โหลด template (แยกเพศ)</button>
  <div id="preview"></div><button id="stage" disabled>บันทึกเป็นชุดรอเผยแพร่</button></div>
 <div class="card" style="border-top-color:#8B5CF6"><h2>2. ชุดข้อมูล (เผยแพร่ / ย้อนกลับ)</h2><table id="snaps"></table></div>
 <div class="card" style="border-top-color:#F97316"><h2>3. ประวัติการทำงาน</h2><table id="log"></table></div>
@@ -62,16 +62,20 @@ $('file').onchange = function () {
   msg('กำลังอ่านไฟล์…', 'busy');
   f.arrayBuffer().then(function (buf) {
     var wb = XLSX.read(buf, { cellDates: true });
-    var res = PopParse.build(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }), $('year').value + '-' + $('month').value);
+    var res = PopParse.build(PopParse.read(XLSX, wb), $('year').value + '-' + $('month').value);
     if (res.errors.length) return msg('ไฟล์ไม่ผ่านการตรวจ:\n' + res.errors.join('\n'), 'err');
     pending = res.data; $('stage').disabled = false;
-    var by = {};
-    res.data.units.forEach(function (u) { var o = by[u[1]] || (by[u[1]] = [0, 0, 0]); o[0]++; for (var i = 0; i < u[6].length; i += 3) { o[1] += u[6][i + 1]; o[2] += u[6][i + 2]; } });
-    msg('อ่านไฟล์สำเร็จ · รอบข้อมูลที่เลือก: ' + periodText() + ' · รวม ' + res.total.toLocaleString() + ' คน' + (res.warnings.length ? '\nข้อสังเกต: ' + res.warnings.join(' · ') : ''), 'ok');
-    $('preview').innerHTML = '<p>วันที่ข้อมูลในไฟล์: ' + esc(res.data.data_date) + '</p><table><tr><th>อำเภอ</th><th>หน่วยบริการ</th><th>Type 1</th><th>Type 3</th><th>รวม</th></tr>' +
-      Object.keys(by).map(function (k) { var o = by[k]; return '<tr><td>' + esc(k) + '</td><td>' + o[0] + '</td><td>' + o[1].toLocaleString() + '</td><td>' + o[2].toLocaleString() + '</td><td>' + (o[1] + o[2]).toLocaleString() + '</td></tr>'; }).join('') + '</table><p></p>';
+    var by = {}, sx = !!res.data.sex, w = sx ? 7 : 3;
+    /* o = [หน่วยบริการ, Type 1, Type 3, ชาย, หญิง, ไม่ระบุเพศ] */
+    res.data.units.forEach(function (u) { var o = by[u[1]] || (by[u[1]] = [0, 0, 0, 0, 0, 0]), d = u[6]; o[0]++; for (var i = 0; i < d.length; i += w) {
+      if (sx) { o[1] += d[i + 1] + d[i + 2] + d[i + 3]; o[2] += d[i + 4] + d[i + 5] + d[i + 6]; o[3] += d[i + 1] + d[i + 4]; o[4] += d[i + 2] + d[i + 5]; o[5] += d[i + 3] + d[i + 6]; }
+      else { o[1] += d[i + 1]; o[2] += d[i + 2]; } } });
+    msg('อ่านไฟล์สำเร็จ · รอบข้อมูลที่เลือก: ' + periodText() + ' · รวม ' + res.total.toLocaleString() + ' คน' + (sx ? ' (ชาย ' + res.male.toLocaleString() + ' · หญิง ' + res.female.toLocaleString() + ' · ไม่ระบุเพศ ' + res.unknownSex.toLocaleString() + ')' : '') + (res.warnings.length ? '\nข้อสังเกต: ' + res.warnings.join(' · ') : ''), 'ok');
+    $('preview').innerHTML = '<p>วันที่ข้อมูลในไฟล์: ' + esc(res.data.data_date) + '</p><table><tr><th>อำเภอ</th><th>หน่วยบริการ</th><th>Type 1</th><th>Type 3</th>' + (sx ? '<th>ชาย</th><th>หญิง</th><th>ไม่ระบุเพศ</th>' : '') + '<th>รวม</th></tr>' +
+      Object.keys(by).map(function (k) { var o = by[k]; return '<tr><td>' + esc(k) + '</td><td>' + o[0] + '</td><td>' + o[1].toLocaleString() + '</td><td>' + o[2].toLocaleString() + '</td>' + (sx ? o.slice(3).map(function (v) { return '<td>' + v.toLocaleString() + '</td>'; }).join('') : '') + '<td>' + (o[1] + o[2]).toLocaleString() + '</td></tr>'; }).join('') + '</table><p></p>';
   }).catch(function (e) { msg('อ่านไฟล์ไม่ได้: ' + e.message, 'err'); });
 };
+$('tpl').onclick = function () { XLSX.writeFile(PopParse.template(XLSX), 'template_population_sex.xlsx'); };
 $('stage').onclick = function () { if (!confirm('บันทึกเป็นข้อมูลรอบ ' + periodText() + ' ใช่หรือไม่')) return; call('apiStage', JSON.stringify(pending), function (r) { msg(r.message, r.ok ? 'ok' : 'err'); if (r.ok) { $('file').value = ''; reset(); load(true); } }); };
 load();
 </script></body></html>
