@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="version_261222142957">
+<meta name="app-version" content="version_261222160000">
 <title>ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ ฐาน HDC</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -17,7 +17,7 @@
 .xl{background:#ECFDF5;border-color:#A7F3D0;color:#047857}.big{background:linear-gradient(90deg,#059669,#14B8A6);color:#fff;border:0}
 .filters{border-top:4px solid #0EA5E9;padding:14px;margin:14px 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .filters label,.builder b{font-size:.82rem;font-weight:700;color:var(--muted)}select,input[type=number]{display:block;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;background:#fff}
-.range{display:flex;gap:6px}
+.range{display:flex;gap:6px}.rst{align-self:end;min-height:40px;background:#FEF2F2;border-color:#FECACA;color:#B91C1C}.rst:disabled{opacity:.5;cursor:default}
 .tabs{display:flex;gap:7px;padding:9px;margin-bottom:14px;overflow-x:auto}
 .tabs button{white-space:nowrap;border:1px solid var(--border);background:#fff;border-radius:20px;padding:7px 16px;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected=true]{background:linear-gradient(90deg,#3B82F6,#0EA5E9);color:#fff;border-color:transparent;font-weight:700}
@@ -52,12 +52,14 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <div class="filters np">
  <label>รอบข้อมูล<select id="fP"></select></label><label>อำเภอ<select id="fA"></select></label><label>ตำบล (ที่ตั้งหน่วยบริการ)<select id="fM"></select></label><label>หน่วยบริการ<select id="fU"></select></label>
  <label>ประเภทประชากร<select id="fT"><option value="13">Type 1 + 3</option><option value="1">Type 1</option><option value="3">Type 3</option></select></label>
+ <label>เพศ<select id="fX"><option value="">ทุกเพศ</option><option value="m">ชาย</option><option value="f">หญิง</option></select></label>
  <label>กลุ่มเป้าหมาย<select id="fG"></select></label><label>ช่วงอายุเอง (ปี)<span class="range"><input id="lo" type="number" min="0" placeholder="ตั้งแต่"><input id="hi" type="number" min="0" placeholder="ถึง"></span></label>
+ <button class="btn rst" id="rst" type="button">↺ ล้างตัวกรอง</button>
 </div>
 <nav class="tabs np" id="tabs" role="tablist"></nav>
 <div class="kpis" id="kpis"></div>
 <main class="grid" id="main"></main>
-<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261222142957</span></footer>
+<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261222160000</span></footer>
 </div>
 <script src="vendor/chart.umd.js"></script><script src="vendor/chartjs-plugin-datalabels.min.js"></script><script src="vendor/xlsx.bundle.js"></script>
 <script>
@@ -73,16 +75,20 @@ const BANDS=[];for(let a=0;a<85;a+=5)BANDS.push([a+"–"+(a+4),a,a+4]);BANDS.pus
 const TABS=[["over","📊 ภาพรวม"],["age","🧬 โครงสร้างอายุ"],["amp","🗺️ รายอำเภอ"],["unit","🏥 รายหน่วยบริการ"],["target","🎯 กลุ่มเป้าหมาย"],["export","📤 กรองและส่งออก"],["trend","📈 แนวโน้ม"],["quality","🔎 คุณภาพข้อมูล"]];
 let DB,S,tab="over",CH=[],SHEETS=[];
 const P=()=>DB.periods.find(p=>p.period===S.p);
-/* หน่วย: {ac,a,mc,m,h,n,d:[[อายุ,t1,t3]]} */
-function prep(p){if(!p.u)p.u=p.units.map(u=>({ac:u[0],a:u[1],mc:u[2],m:u[3],h:u[4],n:u[5],d:Array.from({length:u[6].length/3},(_,i)=>u[6].slice(i*3,i*3+3))}));return p.u;}
+/* หน่วย: {ac,a,mc,m,h,n,d:[[อายุ,t1,t3, t1ชาย,t1หญิง,t1ไม่ระบุ, t3ชาย,t3หญิง,t3ไม่ระบุ]]} · รอบเก่าที่ไม่มีเพศ (p.sex ไม่มีค่า) นับเป็นไม่ระบุเพศ */
+function prep(p){if(!p.u){const w=p.sex?7:3;p.u=p.units.map(u=>({ac:u[0],a:u[1],mc:u[2],m:u[3],h:u[4],n:u[5],d:Array.from({length:u[6].length/w},(_,i)=>{const r=u[6].slice(i*w,i*w+w);return p.sex?[r[0],r[1]+r[2]+r[3],r[4]+r[5]+r[6],...r.slice(1)]:[r[0],r[1],r[2],0,0,r[1],0,0,r[2]];})}));}return p.u;}
+const hs=()=>!!P().sex,SX={"":[1,2],m:[3,6],f:[4,7],u:[5,8]},SEXES=[["m","ชาย","#3B82F6"],["f","หญิง","#EC4899"],["u","ไม่ระบุเพศ","#94A3B8"]];
+const val=(r,t=S.t,x=S.x)=>(t==="3"?0:r[SX[x][0]])+(t==="1"?0:r[SX[x][1]]);
 function range(){if(S.g==="c")return[S.lo===""?0:+S.lo,S.hi===""?999:+S.hi];const g=GR.find(x=>x[0]===S.g);return[g[2],g[3]];}
 /* ผลรวมในช่วงอายุ [lo,hi] ตัดกับตัวกรองอายุเสมอ */
-function sum(us,lo=0,hi=999,t=S.t){const[x,y]=range();lo=Math.max(lo,x);hi=Math.min(hi,y);let n=0;for(const u of us)for(const r of u.d)if(r[0]>=lo&&r[0]<=hi)n+=t==="1"?r[1]:t==="3"?r[2]:r[1]+r[2];return n;}
+function sum(us,lo=0,hi=999,t=S.t,x=S.x){const[a,b]=range();lo=Math.max(lo,a);hi=Math.min(hi,b);let n=0;for(const u of us)for(const r of u.d)if(r[0]>=lo&&r[0]<=hi)n+=val(r,t,x);return n;}
+/* จำนวนตามเพศ k โดยเคารพตัวกรองเพศ */
+const sexN=(us,k,t=S.t,lo=0,hi=999)=>S.x&&S.x!==k?0:sum(us,lo,hi,t,k),ratio=(m,f)=>m&&f?Math.round(m/f*1000)/10:"–";
 const units=(p=P())=>prep(p).filter(u=>(!S.a||u.a===S.a)&&(!S.m||u.m===S.m)&&(!S.u||u.h===S.u));
 const by=(us,key)=>{const m=new Map();us.forEach(u=>{const k=u[key];if(!m.has(k))m.set(k,[]);m.get(k).push(u);});return[...m];};
 const short=n=>n.replace("โรงพยาบาลส่งเสริมสุขภาพตำบล","รพ.สต.").replace("สถานบริการสาธารณสุขชุมชน","สสช.").replace("โรงพยาบาล","รพ.");
 const glabel=()=>S.g==="c"?"อายุ "+(S.lo||0)+"–"+(S.hi===""?"สูงสุด":S.hi)+" ปี":GR.find(x=>x[0]===S.g)[1];
-const context=()=>"รอบ "+plabel(S.p)+" | "+(S.a||"ทุกอำเภอ")+(S.m?" | ต."+S.m:"")+(S.u?" | "+(units()[0]?.n||""):"")+" | Type "+(S.t==="13"?"1+3":S.t)+" | "+glabel();
+const context=()=>"รอบ "+plabel(S.p)+" | "+(S.a||"ทุกอำเภอ")+(S.m?" | ต."+S.m:"")+(S.u?" | "+(units()[0]?.n||""):"")+" | Type "+(S.t==="13"?"1+3":S.t)+(S.x?" | เพศ"+(S.x==="m"?"ชาย":"หญิง"):"")+" | "+glabel();
 
 /* ---------- Excel ---------- */
 const bd={style:"thin",color:{rgb:"CBD5E1"}},BD={top:bd,bottom:bd,left:bd,right:bd};
@@ -124,15 +130,26 @@ function analyze(labels,sets,o){
 const S1=(data,color,label="จำนวน (คน)")=>[{label,data,color}];
 const groupSets=list=>AG.slice(0,5).map((g,i)=>({label:g[0],data:list.map(([,us])=>sum(us,g[1],g[2])),color:["#3B82F6","#14B8A6","#F59E0B","#EC4899","#8B5CF6"][i]}));
 const pctSets=sets=>sets.map(s=>({...s,data:s.data.map((v,i)=>{const t=sets.reduce((a,x)=>a+x.data[i],0);return t?Math.round(v/t*1000)/10:0;})}));
-const HEAD=["Type 1","Type 3","รวม",...AG.map(g=>g[0])];
-const nums=us=>[sum(us,0,999,"1"),sum(us,0,999,"3"),sum(us,0,999,"13"),...AG.map(g=>sum(us,g[1],g[2]))];
+const sexSets=list=>SEXES.filter(k=>!S.x||S.x===k[0]).map(k=>({label:k[1],color:k[2],data:list.map(([,us])=>sexN(us,k[0]))})).filter(s=>s.label!=="ไม่ระบุเพศ"||s.data.some(v=>v));
+const SEXHEAD=["Type 1 ชาย","Type 1 หญิง","Type 3 ชาย","Type 3 หญิง","รวมชาย","รวมหญิง","ไม่ระบุเพศ","รวม","ชายต่อหญิง 100 คน"];
+const sexNums=us=>{const m=sexN(us,"m","13"),f=sexN(us,"f","13");return[sexN(us,"m","1"),sexN(us,"f","1"),sexN(us,"m","3"),sexN(us,"f","3"),m,f,sexN(us,"u","13"),sum(us,0,999,"13"),ratio(m,f)];};
+let HEAD=[];
+const nums=us=>[sum(us,0,999,"1"),sum(us,0,999,"3"),sum(us,0,999,"13"),...(hs()?[sexN(us,"m","13"),sexN(us,"f","13")]:[]),...AG.map(g=>sum(us,g[1],g[2]))];
 /* ดัชนีโครงสร้างอายุ (ใช้ทุกอายุ ≤120 ไม่ขึ้นกับตัวกรองอายุ) */
-function indices(us){const g=S.g,lo=S.lo,hi=S.hi;S.g="all";const c=sum(us,0,14),w=sum(us,15,59),e=sum(us,60,120),all=c+w+e;
- const ages=new Array(121).fill(0);us.forEach(u=>u.d.forEach(r=>{if(r[0]<=120)ages[r[0]]+=S.t==="1"?r[1]:S.t==="3"?r[2]:r[1]+r[2];}));let k=0,med=0;for(;med<121;med++){k+=ages[med];if(k*2>=all)break;}
- S.g=g;S.lo=lo;S.hi=hi;const r=(a,b)=>b?Math.round(a/b*1000)/10:0;return{c,w,e,all,dep:r(c+e,w),aging:r(e,c),elder:r(e,all),med:all?med:0};}
+function indices(us){const g=S.g,lo=S.lo,hi=S.hi;S.g="all";const c=sum(us,0,14),w=sum(us,15,59),e=sum(us,60,120),all=c+w+e,wra=sum(us,15,49,S.t,"f"),sr=ratio(sexN(us,"m"),sexN(us,"f"));
+ const ages=new Array(121).fill(0);us.forEach(u=>u.d.forEach(r=>{if(r[0]<=120)ages[r[0]]+=val(r);}));let k=0,med=0;for(;med<121;med++){k+=ages[med];if(k*2>=all)break;}
+ S.g=g;S.lo=lo;S.hi=hi;const r=(a,b)=>b?Math.round(a/b*1000)/10:0;return{c,w,e,all,wra,sr,dep:r(c+e,w),aging:r(e,c),elder:r(e,all),med:all?med:0};}
 
-/* ปิรามิดอายุแบบรวมเพศ: แท่งกึ่งกลาง ความกว้าง = จำนวนคน (ข้อมูลต้นฉบับไม่มีเพศ) */
-function pyramid(us){const b=BANDS.slice(0,-1).reverse(),labels=b.map(x=>x[0]),v=b.map(x=>sum(us,x[1],x[2])),t=v.reduce((a,c)=>a+c,0),m=Math.max(1,...v),title="ปิรามิดประชากร (รวมเพศ)";
+/* ปิรามิดประชากร ชายซ้าย หญิงขวา */
+function pyramidSex(us){const b=BANDS.slice(0,-1).reverse(),labels=b.map(x=>x[0]),side=k=>b.map(x=>sexN(us,k,S.t,x[1],x[2])),M=side("m"),F=side("f"),add=a=>a.reduce((x,y)=>x+y,0),tm=add(M),tf=add(F),t=tm+tf,m=Math.max(1,...M,...F),r1=v=>t?Math.round(v/t*1000)/10:0,title="ปิรามิดประชากร แยกชาย–หญิง";
+ const top=a=>labels[a.indexOf(Math.max(...a))],aoa=[["ช่วงอายุ (ปี)","ชาย","หญิง","รวม","ร้อยละชาย","ร้อยละหญิง"],...labels.map((l,i)=>[l,M[i],F[i],M[i]+F[i],r1(M[i]),r1(F[i])]),["รวมทั้งหมด",tm,tf,t,r1(tm),r1(tf)]];
+ const el=card(title,"#8B5CF6",false,'<div class="chart" style="height:600px"><canvas></canvas></div><div class="an"><b>วิเคราะห์กราฟ:</b> '+(t?(tm?'ชาย <b>'+nf(tm)+'</b> คน มากสุดช่วง '+top(M)+' ปี':'')+(tm&&tf?' · ':'')+(tf?'หญิง <b>'+nf(tf)+'</b> คน มากสุดช่วง '+top(F)+' ปี':'')+(tm&&tf?' · ชายต่อหญิง 100 คน = <b>'+nf(ratio(tm,tf))+'</b>':''):'ไม่มีข้อมูลตามตัวกรอง')+' · ไม่รวมอายุเกิน 120 ปีและไม่ระบุเพศ</div><details><summary>ตารางข้อมูลที่ใช้ในกราฟ ('+labels.length+' แถว)</summary>'+htmlTable(aoa,1)+'</details>');
+ xlButton(el,title,aoa,"pyramid");
+ CH.push(new Chart(el.querySelector("canvas"),{type:"bar",data:{labels,datasets:[["ชาย",M.map(v=>-v),"#3B82F6"],["หญิง",F,"#EC4899"]].map(d=>({label:d[0],data:d[1],backgroundColor:d[2],borderRadius:4,barPercentage:1,categoryPercentage:.88}))},
+  options:{indexAxis:"y",layout:{padding:{left:8,right:12}},plugins:{legend:{display:true,position:"top"},tooltip:{callbacks:{label:c=>c.dataset.label+" "+nf(Math.abs(c.raw))+" คน ("+pc(Math.abs(c.raw),t)+")"}},datalabels:{display:c=>!!c.dataset.data[c.dataIndex],anchor:c=>c.datasetIndex?"end":"start",align:c=>c.datasetIndex?"right":"left",color:"#334155",font:{size:10,weight:"700"},formatter:v=>nf(Math.abs(v))}},
+   scales:{x:{stacked:true,min:-m*1.15,max:m*1.15,ticks:{callback:v=>nf(Math.round(Math.abs(v)))}},y:{stacked:true,title:{display:true,text:"ช่วงอายุ (ปี)"}}}}}));}
+/* รอบข้อมูลที่ไม่มีเพศ: ปิรามิดอายุแบบรวมเพศ แท่งกึ่งกลาง */
+function pyramid(us){if(hs())return pyramidSex(us);const b=BANDS.slice(0,-1).reverse(),labels=b.map(x=>x[0]),v=b.map(x=>sum(us,x[1],x[2])),t=v.reduce((a,c)=>a+c,0),m=Math.max(1,...v),title="ปิรามิดประชากร (รวมเพศ)";
  const col=b.map(x=>x[1]>=60?"#EC4899":x[1]>=15?"#3B82F6":"#14B8A6"),aoa=[["ช่วงอายุ (ปี)","จำนวน (คน)","ร้อยละ"],...labels.map((l,i)=>[l,v[i],t?Math.round(v[i]/t*1000)/10:0])];
  const el=card(title,"#8B5CF6",false,'<div class="chart" style="height:580px"><canvas></canvas></div><div class="an"><b>วิเคราะห์กราฟ:</b> '+analyze(labels,S1(v),{})+' · ความกว้างแท่งคือจำนวนคนรวมทุกเพศ (ไฟล์ต้นทางไม่มีข้อมูลเพศ) · เขียว ต่ำกว่า 15 ปี ฟ้า 15–59 ปี ชมพู 60 ปีขึ้นไป</div><details><summary>ตารางข้อมูลที่ใช้ในกราฟ ('+labels.length+' แถว)</summary>'+htmlTable(aoa,1)+'</details>');
  xlButton(el,title,aoa,"pyramid");
@@ -146,56 +163,66 @@ over(us){const am=by(us,"a"),tot=sum(us);
  chart("ประชากรรายอำเภอ","#8B5CF6",am.map(x=>x[0]),S1(am.map(x=>sum(x[1])),"#8B5CF6"),{half:true,horizontal:true,dim:"อำเภอ"});
  chart("สัดส่วนกลุ่มวัย","#EC4899",AG.map(g=>g[0]),S1(AG.map(g=>sum(us,g[1],g[2])),null),{half:true,type:"doughnut",dim:"กลุ่มวัย"});
  chart("ประชากร Type 1 และ Type 3 รายอำเภอ","#0EA5E9",am.map(x=>x[0]),[{label:"Type 1",data:am.map(x=>sum(x[1],0,999,"1")),color:"#3B82F6"},{label:"Type 3",data:am.map(x=>sum(x[1],0,999,"3")),color:"#F97316"}],{stacked:true,dim:"อำเภอ",note:"เปรียบเทียบองค์ประกอบทะเบียนประชากรรายอำเภอ (กราฟนี้แสดงทั้งสอง Type เสมอ)"});
+ if(hs())chart("ประชากรชายและหญิงรายอำเภอ","#3B82F6",am.map(x=>x[0]),sexSets(am),{stacked:true,dim:"อำเภอ"});
  pyramid(us);
- tableCard("สรุปรายอำเภอ","#14B8A6",[["อำเภอ",...HEAD],...am.map(([a,l])=>[a,...nums(l)]),["รวมทั้งหมด",...nums(us)]]);},
+ tableCard("สรุปรายอำเภอ","#14B8A6",[["อำเภอ",...HEAD],...am.map(([a,l])=>[a,...nums(l)]),["รวมทั้งหมด",...nums(us)]]);
+ if(hs())tableCard("สรุปเพศและ Type รายอำเภอ","#EC4899",[["อำเภอ",...SEXHEAD],...am.map(([a,l])=>[a,...sexNums(l)]),["รวมทั้งหมด",...sexNums(us)]]);},
 age(us){const b=BANDS.slice(0,-1);
  pyramid(us);
  chart("โครงสร้างอายุ ช่วงละ 5 ปี","#0EA5E9",b.map(x=>x[0]),S1(b.map(x=>sum(us,x[1],x[2])),"#0EA5E9"),{dim:"ช่วงอายุ"});
  const am=by(us,"a");chart("โครงสร้างกลุ่มวัยรายอำเภอ (ร้อยละ)","#EC4899",am.map(x=>x[0]),pctSets(groupSets(am)).map(s=>s),{horizontal:true,stacked:true,percent:true,unit:"%",dim:"อำเภอ"});
- const ages=[...Array(101).keys()];chart("ประชากรรายอายุ 0–100 ปี","#14B8A6",ages.map(String),S1(ages.map(a=>sum(us,a,a)),"#14B8A6"),{type:"line",dim:"อายุ (ปี)"});
- const rows=am.concat([["รวมทั้งหมด",us]]).map(([a,l])=>{const x=indices(l);return[a,x.all,x.c,x.w,x.e,x.elder,x.dep,x.aging,x.med];});
- tableCard("ดัชนีโครงสร้างประชากร","#F97316",[["อำเภอ","ประชากร ≤120 ปี","เด็ก 0–14","วัยแรงงาน 15–59","สูงอายุ 60+","ร้อยละผู้สูงอายุ","อัตราส่วนพึ่งพิงรวม","ดัชนีการสูงวัย","อายุมัธยฐาน (ปี)"],...rows]);
+ const ages=[...Array(101).keys()];chart("ประชากรรายอายุ 0–100 ปี","#14B8A6",ages.map(String),[...S1(ages.map(a=>sum(us,a,a)),"#14B8A6"),...(hs()&&!S.x?SEXES.slice(0,2).map(k=>({label:k[1],color:k[2],data:ages.map(a=>sum(us,a,a,S.t,k[0]))})):[])],{type:"line",dim:"อายุ (ปี)"});
+ const rows=am.concat([["รวมทั้งหมด",us]]).map(([a,l])=>{const x=indices(l);return[a,x.all,x.c,x.w,x.e,x.elder,x.dep,x.aging,x.med,...(hs()?[x.sr]:[])];});
+ tableCard("ดัชนีโครงสร้างประชากร","#F97316",[["อำเภอ","ประชากร ≤120 ปี","เด็ก 0–14","วัยแรงงาน 15–59","สูงอายุ 60+","ร้อยละผู้สูงอายุ","อัตราส่วนพึ่งพิงรวม","ดัชนีการสูงวัย","อายุมัธยฐาน (ปี)",...(hs()?["ชายต่อหญิง 100 คน"]:[])],...rows]);
  tableCard("ตารางช่วงอายุ 5 ปี × อำเภอ","#3B82F6",[["ช่วงอายุ",...am.map(x=>x[0]),"รวม"],...BANDS.map(x=>[x[0],...am.map(y=>sum(y[1],x[1],x[2])),sum(us,x[1],x[2])]),["รวมทั้งหมด",...am.map(y=>sum(y[1])),sum(us)]]);},
 amp(us){const am=by(us,"a"),names=am.map(x=>x[0]),ix=am.map(x=>indices(x[1]));
  chart("กลุ่มวัยรายอำเภอ (คน)","#8B5CF6",names,groupSets(am),{stacked:true,dim:"อำเภอ"});
  chart("ร้อยละผู้สูงอายุ 60+ รายอำเภอ","#EC4899",names,S1(ix.map(x=>x.elder),"#EC4899","ร้อยละ"),{half:true,unit:"%",dim:"อำเภอ"});
  chart("อัตราส่วนพึ่งพิงรวม (ต่อวัยแรงงาน 100 คน)","#F97316",names,S1(ix.map(x=>x.dep),"#F97316","อัตราส่วน"),{half:true,unit:"",dim:"อำเภอ"});
+ if(hs()&&!S.x)chart("อัตราส่วนเพศรายอำเภอ (ชายต่อหญิง 100 คน)","#3B82F6",names,S1(ix.map(x=>+x.sr||0),"#3B82F6","ชายต่อหญิง 100 คน"),{unit:"",dim:"อำเภอ"});
  const tb=by(us,"m");chart("ประชากรตามตำบลที่ตั้งหน่วยบริการ","#14B8A6",tb.map(x=>x[0]),S1(tb.map(x=>sum(x[1])),"#14B8A6"),{horizontal:true,dim:"ตำบล"});
  tableCard("สรุปรายอำเภอ / ตำบล","#3B82F6",[["อำเภอ","ตำบล",...HEAD],...am.flatMap(([a,l])=>by(l,"m").map(([m,x])=>[a,m,...nums(x)])),["รวมทั้งหมด","",...nums(us)]],2);},
 unit(us){const l=us.map(u=>[u,sum([u])]).sort((a,b)=>b[1]-a[1]),name=x=>x[0].h==="0"?"ไม่ระบุหน่วยบริการ":short(x[0].n),top=l.filter(x=>x[0].h!=="0").slice(0,20);
  chart("หน่วยบริการที่มีประชากรสูงสุด 20 อันดับ","#F97316",top.map(name),S1(top.map(x=>x[1]),"#F97316"),{horizontal:true,dim:"หน่วยบริการ"});
  chart("กลุ่มวัยรายหน่วยบริการ (คน)","#8B5CF6",l.map(name),groupSets(l.map(x=>[name(x),[x[0]]])),{horizontal:true,stacked:true,dim:"หน่วยบริการ"});
+ if(hs())chart("ประชากรชายและหญิงรายหน่วยบริการ","#EC4899",l.map(name),sexSets(l.map(x=>[name(x),[x[0]]])),{horizontal:true,stacked:true,dim:"หน่วยบริการ"});
+ if(hs())tableCard("สรุปเพศและ Type รายหน่วยบริการ","#EC4899",[["รหัส","หน่วยบริการ","อำเภอ","ตำบล",...SEXHEAD],...us.map(u=>[u.h,u.n,u.a,u.m,...sexNums([u])]),["รวมทั้งหมด","","","",...sexNums(us)]],4);
  tableCard("สรุปรายหน่วยบริการ","#3B82F6",[["รหัส","หน่วยบริการ","อำเภอ","ตำบล",...HEAD],...us.map(u=>[u.h,u.n,u.a,u.m,...nums([u])]),["รวมทั้งหมด","","","",...nums(us)]],4);},
-target(us){const T=[["เด็ก 0–5 ปี (พัฒนาการ/โภชนาการ)",0,5],["เด็กอายุ 0 ปี",0,0],["เด็กอายุ 1 ปี",1,1],["เด็กอายุ 2 ปี",2,2],["เด็กอายุ 3 ปี",3,3],["เด็กอายุ 5 ปี",5,5],["วัยเรียน 6–14 ปี",6,14],["วัยรุ่น 15–19 ปี",15,19],["15 ปีขึ้นไป",15,120],["35 ปีขึ้นไป",35,120],["35–59 ปี",35,59],["50–70 ปี",50,70],["ผู้สูงอายุ 60 ปีขึ้นไป",60,120],["ผู้สูงอายุ 70 ปีขึ้นไป",70,120],["ผู้สูงอายุ 80 ปีขึ้นไป",80,120]],am=by(us,"a");
- chart("จำนวนประชากรตามกลุ่มเป้าหมายบริการ","#10B981",T.map(x=>x[0]),S1(T.map(x=>sum(us,x[1],x[2])),"#10B981"),{horizontal:true,dim:"กลุ่มเป้าหมาย",note:"กลุ่มเป้าหมายซ้อนกันได้ จึงไม่ควรนำมารวมกัน · คัดตามอายุเท่านั้น (ไฟล์ไม่มีข้อมูลเพศ)"});
- tableCard("กลุ่มเป้าหมาย × อำเภอ","#14B8A6",[["กลุ่มเป้าหมาย",...am.map(x=>x[0]),"รวม"],...T.map(t=>[t[0],...am.map(y=>sum(y[1],t[1],t[2])),sum(us,t[1],t[2])])]);
- tableCard("กลุ่มเป้าหมายรายหน่วยบริการ","#3B82F6",[["หน่วยบริการ","อำเภอ",...T.map(t=>t[0])],...us.map(u=>[u.n,u.a,...T.map(t=>sum([u],t[1],t[2]))]),["รวมทั้งหมด","",...T.map(t=>sum(us,t[1],t[2]))]],2);},
+target(us){const T=[["เด็ก 0–5 ปี (พัฒนาการ/โภชนาการ)",0,5],["เด็กอายุ 0 ปี",0,0],["เด็กอายุ 1 ปี",1,1],["เด็กอายุ 2 ปี",2,2],["เด็กอายุ 3 ปี",3,3],["เด็กอายุ 5 ปี",5,5],["วัยเรียน 6–14 ปี",6,14],["วัยรุ่น 15–19 ปี",15,19],["15 ปีขึ้นไป",15,120],["35 ปีขึ้นไป",35,120],["35–59 ปี",35,59],["50–70 ปี",50,70],["ผู้สูงอายุ 60 ปีขึ้นไป",60,120],["ผู้สูงอายุ 70 ปีขึ้นไป",70,120],["ผู้สูงอายุ 80 ปีขึ้นไป",80,120],...(hs()?[["หญิง 11–12 ปี",11,12,"f"],["หญิงวัยเจริญพันธุ์ 15–49 ปี",15,49,"f"],["หญิง 30–60 ปี",30,60,"f"],["หญิง 30–70 ปี",30,70,"f"]]:[])],am=by(us,"a"),two=hs()&&!S.x;
+ const tv=(l,t,x=S.x)=>t[3]&&x&&x!==t[3]?0:sum(l,t[1],t[2],S.t,t[3]||x);
+ chart("จำนวนประชากรตามกลุ่มเป้าหมายบริการ","#10B981",T.map(x=>x[0]),two?SEXES.map(k=>({label:k[1],color:k[2],data:T.map(t=>tv(us,t,k[0]))})).filter((s,i)=>i<2||s.data.some(v=>v)):S1(T.map(t=>tv(us,t)),"#10B981"),{horizontal:true,stacked:two,dim:"กลุ่มเป้าหมาย",note:"กลุ่มเป้าหมายซ้อนกันได้ จึงไม่ควรนำมารวมกัน · คัดตามอายุ"+(hs()?"และเพศ":"เท่านั้น (รอบนี้ไม่มีข้อมูลเพศ)")});
+ if(hs())tableCard("กลุ่มเป้าหมาย × เพศ","#EC4899",[["กลุ่มเป้าหมาย","ชาย","หญิง","ไม่ระบุเพศ","รวม"],...T.map(t=>[t[0],...["m","f","u"].map(k=>S.x&&S.x!==k?0:tv(us,t,k)),tv(us,t)])]);
+ tableCard("กลุ่มเป้าหมาย × อำเภอ","#14B8A6",[["กลุ่มเป้าหมาย",...am.map(x=>x[0]),"รวม"],...T.map(t=>[t[0],...am.map(y=>tv(y[1],t)),tv(us,t)])]);
+ tableCard("กลุ่มเป้าหมายรายหน่วยบริการ","#3B82F6",[["หน่วยบริการ","อำเภอ",...T.map(t=>t[0])],...us.map(u=>[u.n,u.a,...T.map(t=>tv([u],t))]),["รวมทั้งหมด","",...T.map(t=>tv(us,t))]],2);},
 export(us){buildExport(us);},
-trend(){const ps=[...DB.periods].reverse(),lb=ps.map(p=>plabel(p.period)),list=ps.map(p=>units(p));
+trend(){const ps=[...DB.periods].reverse().filter(p=>!S.x||p.sex),lb=ps.map(p=>plabel(p.period)),list=ps.map(p=>units(p));
  if(ps.length<2)$("main").insertAdjacentHTML("beforeend",'<div class="note">ขณะนี้มีข้อมูล 1 รอบ กราฟแนวโน้มจะเปรียบเทียบได้เมื่อผู้ดูแลนำเข้าข้อมูลเดือนถัดไป</div>');
  chart("แนวโน้มประชากรรวม","#8B5CF6",lb,S1(list.map(l=>sum(l)),"#8B5CF6"),{type:"line",dim:"รอบข้อมูล"});
  chart("แนวโน้มกลุ่มวัย","#14B8A6",lb,groupSets(lb.map((n,i)=>[n,list[i]])),{dim:"รอบข้อมูล"});
+ const sp=ps.filter(p=>p.sex);if(sp.length)chart("แนวโน้มชายและหญิง","#EC4899",sp.map(p=>plabel(p.period)),sexSets(sp.map(p=>[p.period,units(p)])),{type:"line",dim:"รอบข้อมูล",note:"แสดงเฉพาะรอบที่มีข้อมูลเพศ"});
  const names=[...new Set(list.flat().map(u=>u.a))];chart("แนวโน้มรายอำเภอ","#F97316",lb,names.map((a,i)=>({label:a,data:list.map(l=>sum(l.filter(u=>u.a===a))),color:COL[i]})),{type:"line",dim:"รอบข้อมูล",note:"เปรียบเทียบจำนวนรายอำเภอตามรอบข้อมูลที่นำเข้า"});},
-quality(us){const am=by(us,"a"),un=us.filter(u=>u.h==="0"),old=a=>{let n=0;a.forEach(u=>u.d.forEach(r=>{if(r[0]>120)n+=r[1]+r[2];}));return n;},tu=a=>a.reduce((s,u)=>s+u.d.reduce((x,r)=>x+r[1]+r[2],0),0);
- $("main").insertAdjacentHTML("beforeend",'<div class="note">ไม่ระบุอำเภอ/หน่วยบริการ <b>'+nf(tu(un))+'</b> คน · อายุเกิน 120 ปี <b>'+nf(old(us))+'</b> คน (ควรตรวจสอบวันเกิดในฐานข้อมูลต้นทาง) · วันที่ข้อมูลในไฟล์ '+esc(P().data_date)+' · ส่วนนี้ไม่ใช้ตัวกรองอายุและ Type</div>');
+quality(us){const am=by(us,"a"),un=us.filter(u=>u.h==="0"),old=a=>{let n=0;a.forEach(u=>u.d.forEach(r=>{if(r[0]>120)n+=r[1]+r[2];}));return n;},tu=a=>a.reduce((s,u)=>s+u.d.reduce((x,r)=>x+r[1]+r[2],0),0),ux=hs()?us.flatMap(u=>u.d.filter(r=>r[5]+r[8]).map(r=>[u.h,u.n,u.a,String(r[0]),r[5],r[8],r[5]+r[8]])):[];
+ $("main").insertAdjacentHTML("beforeend",'<div class="note">ไม่ระบุอำเภอ/หน่วยบริการ <b>'+nf(tu(un))+'</b> คน · อายุเกิน 120 ปี <b>'+nf(old(us))+'</b> คน (ควรตรวจสอบวันเกิดในฐานข้อมูลต้นทาง)'+(hs()?' · ไม่ระบุเพศ <b>'+nf(ux.reduce((s,r)=>s+r[6],0))+'</b> คน':' · รอบนี้ไม่มีข้อมูลเพศ')+' · วันที่ข้อมูลในไฟล์ '+esc(P().data_date)+' · ส่วนนี้ไม่ใช้ตัวกรองอายุ Type และเพศ</div>');
+ if(ux.length)tableCard("รายการไม่ระบุเพศ","#8B5CF6",[["รหัส","หน่วยบริการ","อำเภอ","อายุ (ปี)","Type 1","Type 3","รวม"],...ux],4);
  chart("จำนวนประชากรอายุเกิน 120 ปี รายอำเภอ","#F97316",am.map(x=>x[0]),S1(am.map(x=>old(x[1])),"#F97316"),{dim:"อำเภอ",note:"นับทั้ง Type 1 และ 3"});
- const ages={};us.forEach(u=>u.d.forEach(r=>{if(r[0]>100){const a=ages[r[0]]||(ages[r[0]]=[0,0]);a[0]+=r[1];a[1]+=r[2];}}));
- tableCard("รายการอายุเกิน 100 ปี","#EC4899",[["อายุ (ปี)","Type 1","Type 3","รวม"],...Object.keys(ages).map(Number).sort((a,b)=>a-b).map(a=>[String(a),ages[a][0],ages[a][1],ages[a][0]+ages[a][1]])]);}
+ const ages={};us.forEach(u=>u.d.forEach(r=>{if(r[0]>100){const a=ages[r[0]]||(ages[r[0]]=[0,0,0,0]);a[0]+=r[1];a[1]+=r[2];a[2]+=r[3]+r[6];a[3]+=r[4]+r[7];}}));
+ tableCard("รายการอายุเกิน 100 ปี","#EC4899",[["อายุ (ปี)","Type 1","Type 3",...(hs()?["ชาย","หญิง"]:[]),"รวม"],...Object.keys(ages).map(Number).sort((a,b)=>a-b).map(a=>[String(a),ages[a][0],ages[a][1],...(hs()?ages[a].slice(2):[]),ages[a][0]+ages[a][1]])]);}
 };
 
 /* ---------- กรองและส่งออกแบบกำหนดมิติ ---------- */
-const DIMS={period:"รอบข้อมูล",amp:"อำเภอ",tmb:"ตำบล",unit:"หน่วยบริการ",group:"กลุ่มวัย",band:"ช่วงอายุ 5 ปี",age:"อายุรายปี"};
-const SPLITS={none:"ไม่แยก (รวม)",type:"Type 1 / Type 3",group:"กลุ่มวัย",band:"ช่วงอายุ 5 ปี",amp:"อำเภอ"};
+const DIMS={period:"รอบข้อมูล",amp:"อำเภอ",tmb:"ตำบล",unit:"หน่วยบริการ",sex:"เพศ",group:"กลุ่มวัย",band:"ช่วงอายุ 5 ปี",age:"อายุรายปี"};
+const SPLITS={none:"ไม่แยก (รวม)",type:"Type 1 / Type 3",sex:"ชาย / หญิง",typesex:"Type × เพศ",group:"กลุ่มวัย",band:"ช่วงอายุ 5 ปี",amp:"อำเภอ"};
 let pick=new Set(["amp","unit"]),split="type",allP=false;
 function pivot(){
- const[lo,hi]=range(),dims=Object.keys(DIMS).filter(k=>pick.has(k)),ps=allP?DB.periods:[P()],rows=new Map(),amps=[...new Set(prep(P()).map(u=>u.a))];
+ const[lo,hi]=range(),dims=Object.keys(DIMS).filter(k=>pick.has(k)),ps=(allP?DB.periods:[P()]).filter(p=>!S.x||p.sex),rows=new Map(),SN={m:"ชาย",f:"หญิง",u:"ไม่ระบุเพศ"},SI={m:0,f:1,u:2},amps=[...new Set(prep(P()).map(u=>u.a))];
  const find=(list,a)=>list.findIndex(g=>a>=g[1]&&a<=g[2]);
- const cols=split==="type"?["Type 1","Type 3"]:split==="group"?AG.map(g=>g[0]):split==="band"?BANDS.map(g=>g[0]):split==="amp"?amps:[];
- for(const p of ps)for(const u of units(p))for(const[a,t1,t3]of u.d){if(a<lo||a>hi)continue;const v=S.t==="1"?t1:S.t==="3"?t3:t1+t3;if(!v)continue;
-  const key=dims.map(k=>k==="period"?plabel(p.period):k==="amp"?u.a:k==="tmb"?u.m:k==="unit"?u.n:k==="group"?AG[find(AG,a)][0]:k==="band"?BANDS[find(BANDS,a)][0]:a);
-  const id=JSON.stringify(key);let r=rows.get(id);if(!r){r={key,c:cols.map(()=>0),t:0};rows.set(id,r);}r.t+=v;
-  if(split==="type"){r.c[0]+=S.t==="3"?0:t1;r.c[1]+=S.t==="1"?0:t3;}else if(split==="group")r.c[find(AG,a)]+=v;else if(split==="band")r.c[find(BANDS,a)]+=v;else if(split==="amp")r.c[amps.indexOf(u.a)]+=v;}
- const list=[...rows.values()],order={group:AG.map(g=>g[0]),band:BANDS.map(g=>g[0])};
+ const cols=split==="type"?["Type 1","Type 3"]:split==="sex"?Object.values(SN):split==="typesex"?["1","3"].flatMap(t=>Object.values(SN).map(n=>"Type "+t+" "+n)):split==="group"?AG.map(g=>g[0]):split==="band"?BANDS.map(g=>g[0]):split==="amp"?amps:[];
+ for(const p of ps)for(const u of units(p))for(const d of u.d){const a=d[0];if(a<lo||a>hi)continue;const ids={};
+  for(const[x,t,v]of[["m","1",d[3]],["f","1",d[4]],["u","1",d[5]],["m","3",d[6]],["f","3",d[7]],["u","3",d[8]]]){if(!v||(S.t!=="13"&&S.t!==t)||(S.x&&S.x!==x))continue;
+  const kx=pick.has("sex")?x:"";let r=ids[kx];if(!r){const key=dims.map(k=>k==="sex"?SN[x]:k==="period"?plabel(p.period):k==="amp"?u.a:k==="tmb"?u.m:k==="unit"?u.n:k==="group"?AG[find(AG,a)][0]:k==="band"?BANDS[find(BANDS,a)][0]:a);
+  const id=JSON.stringify(key);r=rows.get(id);if(!r){r={key,c:cols.map(()=>0),t:0};rows.set(id,r);}ids[kx]=r;}r.t+=v;
+  if(split==="type")r.c[t==="1"?0:1]+=v;else if(split==="sex")r.c[SI[x]]+=v;else if(split==="typesex")r.c[(t==="1"?0:3)+SI[x]]+=v;else if(split==="group")r.c[find(AG,a)]+=v;else if(split==="band")r.c[find(BANDS,a)]+=v;else if(split==="amp")r.c[amps.indexOf(u.a)]+=v;}}
+ const list=[...rows.values()],order={sex:Object.values(SN),group:AG.map(g=>g[0]),band:BANDS.map(g=>g[0])};
  if(dims.some(d=>order[d]||d==="age"))list.sort((x,y)=>{for(let i=0;i<dims.length;i++){const d=dims[i];if(x.key[i]===y.key[i])continue;if(d==="age")return x.key[i]-y.key[i];if(order[d])return order[d].indexOf(x.key[i])-order[d].indexOf(y.key[i]);return String(x.key[i]).localeCompare(String(y.key[i]),"th");}return 0;});
  const head=dims.length?dims.map(d=>DIMS[d]):["รายการ"],tot=list.reduce((s,r)=>({c:s.c.map((v,i)=>v+r.c[i]),t:s.t+r.t}),{c:cols.map(()=>0),t:0});
  return[[...head,...cols,"รวม"],...list.map(r=>[...(dims.length?r.key.map(String):["ทั้งหมด"]),...r.c,r.t]),["รวมทั้งหมด",...head.slice(1).map(()=>""),...tot.c,tot.t]];
@@ -210,17 +237,21 @@ function buildExport(){
 /* ---------- render ---------- */
 function options(id,first,list,val){$(id).innerHTML=(first?'<option value="">'+first+'</option>':"")+list.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join("");$(id).value=val;}
 function render(){
+ if(!hs())S.x="";$("fX").value=S.x;$("fX").disabled=!hs();$("fX").title=hs()?"":"รอบข้อมูลนี้ไม่มีข้อมูลเพศ";$("rst").disabled=S.p===DB.periods[0].period&&!(S.a||S.m||S.u||S.x)&&S.t==="13"&&S.g==="all";
+ HEAD=["Type 1","Type 3","รวม",...(hs()?["ชาย","หญิง"]:[]),...AG.map(g=>g[0])];
  const all=prep(P()),inA=all.filter(u=>!S.a||u.a===S.a),inM=inA.filter(u=>!S.m||u.m===S.m),uniq=a=>[...new Set(a)].map(x=>[x,x]);
  options("fA","ทุกอำเภอ",uniq(all.map(u=>u.a)),S.a);options("fM","ทุกตำบล",uniq(inA.map(u=>u.m)),S.m);options("fU","ทุกหน่วยบริการ",inM.map(u=>[u.h,u.n]),S.u);
  $("tagP").textContent=plabel(S.p);$("tagS").textContent="แหล่งข้อมูล: HDC · Type 1, 3 · วันที่ข้อมูล "+new Date(P().data_date+"T00:00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
  $("tabs").innerHTML=TABS.map(([k,v])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(k===tab)+'">'+v+'</button>').join("");
  CH.forEach(c=>c.destroy());CH=[];SHEETS=[];$("main").innerHTML="";
- const us=units(),tot=sum(us),x=indices(us);
- $("kpis").innerHTML=[["ประชากรที่เลือก",tot,glabel()],["หน่วยบริการ",us.filter(u=>u.h!=="0").length,"แห่ง"],["Type 1",sum(us,0,999,"1"),"ในเขตและอยู่จริง"],["Type 3",sum(us,0,999,"3"),"อยู่จริง ทะเบียนบ้านนอกเขต"],["เด็ก 0–14 ปี",x.c,pc(x.c,x.all)+" ของประชากร"],["วัยแรงงาน 15–59 ปี",x.w,pc(x.w,x.all)+" ของประชากร"],["ผู้สูงอายุ 60+ ปี",x.e,pc(x.e,x.all)+" ของประชากร"],["อัตราส่วนพึ่งพิงรวม",x.dep,"อายุมัธยฐาน "+x.med+" ปี"]].map(k=>'<div class="kpi"><div class="t">'+k[0]+'</div><div class="v">'+nf(k[1])+'</div><div class="s">'+esc(k[2])+'</div></div>').join("");
+ const us=units(),tot=sum(us),x=indices(us),km=sexN(us,"m"),kf=sexN(us,"f");
+ $("kpis").innerHTML=[["ประชากรที่เลือก",tot,glabel()],["หน่วยบริการ",us.filter(u=>u.h!=="0").length,"แห่ง"],["Type 1",sum(us,0,999,"1"),"ในเขตและอยู่จริง"],["Type 3",sum(us,0,999,"3"),"อยู่จริง ทะเบียนบ้านนอกเขต"],["เด็ก 0–14 ปี",x.c,pc(x.c,x.all)+" ของประชากร"],["วัยแรงงาน 15–59 ปี",x.w,pc(x.w,x.all)+" ของประชากร"],["ผู้สูงอายุ 60+ ปี",x.e,pc(x.e,x.all)+" ของประชากร"],["อัตราส่วนพึ่งพิงรวม",x.dep,"อายุมัธยฐาน "+x.med+" ปี"],...(hs()?[["ชาย",km,pc(km,tot)+" ของประชากรที่เลือก"],["หญิง",kf,pc(kf,tot)+" ของประชากรที่เลือก"],["ชายต่อหญิง 100 คน",ratio(km,kf),"อัตราส่วนเพศ"],["หญิงวัยเจริญพันธุ์",S.x==="m"?0:x.wra,"อายุ 15–49 ปี"]]:[])].map(k=>'<div class="kpi"><div class="t">'+k[0]+'</div><div class="v">'+nf(k[1])+'</div><div class="s">'+esc(k[2])+'</div></div>').join("");
  if(!us.length){$("main").innerHTML='<div class="note">ไม่มีข้อมูลตามตัวกรอง</div>';return;}
  VIEW[tab](us);
 }
-function reset(){S={p:DB.periods[0].period,a:"",m:"",u:"",t:"13",g:"all",lo:"",hi:""};tab="over";pick=new Set(["amp","unit"]);split="type";allP=false;$("fT").value="13";$("fG").value="all";$("lo").value=$("hi").value="";$("fP").value=S.p;render();}
+/* ล้างตัวกรองทั้งหมด (รอบข้อมูลกลับไปรอบล่าสุด) โดยอยู่แท็บเดิม */
+function clearF(){S={p:DB.periods[0].period,a:"",m:"",u:"",t:"13",x:"",g:"all",lo:"",hi:""};$("fT").value="13";$("fX").value="";$("fG").value="all";$("lo").value=$("hi").value="";$("fP").value=S.p;}
+function reset(){clearF();tab="over";pick=new Set(["amp","unit"]);split="type";allP=false;render();}
 Chart.register(ChartDataLabels);Chart.defaults.font.family='"Noto Sans Thai","Leelawadee UI",sans-serif';Chart.defaults.color="#475569";Chart.defaults.maintainAspectRatio=false;
 options("fG","",GR.map(g=>[g[0],g[1]]),"all");
 $("fP").onchange=e=>{S.p=e.target.value;S.a=S.m=S.u="";render();};
@@ -228,9 +259,11 @@ $("fA").onchange=e=>{S.a=e.target.value;S.m=S.u="";render();};
 $("fM").onchange=e=>{S.m=e.target.value;S.u="";render();};
 $("fU").onchange=e=>{S.u=e.target.value;render();};
 $("fT").onchange=e=>{S.t=e.target.value;render();};
+$("fX").onchange=e=>{S.x=e.target.value;render();};
 $("fG").onchange=e=>{S.g=e.target.value;if(S.g!=="c"){S.lo=S.hi="";$("lo").value=$("hi").value="";}render();};
 ["lo","hi"].forEach(i=>$(i).onchange=e=>{S[i]=e.target.value;S.g=S.lo===""&&S.hi===""?"all":"c";$("fG").value=S.g;render();});
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;render();}};
+$("rst").onclick=()=>{clearF();render();};
 $("home").onclick=()=>{reset();scrollTo({top:0,behavior:"smooth"});};
 $("xlAll").onclick=()=>{const keep=tab,list=[];for(const t of["over","age","amp","unit","target","quality"]){tab=t;render();list.push(...SHEETS);}tab=keep;render();save(list,"all");};
 fetch("data/population.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{DB=d;options("fP","",d.periods.map(p=>[p.period,plabel(p.period)]),d.periods[0].period);reset();})
