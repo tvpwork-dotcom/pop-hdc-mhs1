@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="app-version" content="version_261222135841">
+<title>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน (HDC)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F0F4F8;--p:#3B82F6;--muted:#475569;--border:#E2E8F0;--sh:0 4px 15px rgba(0,0,0,.05)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#1E293B;font:15px/1.5 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif}
+.app{width:min(1540px,100%);margin:auto;padding:15px}button,select,input{font:inherit}
+.header,.filters,.tabs,.card{background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:var(--sh)}
+.header{padding:18px 22px;border-left:5px solid var(--p);background:linear-gradient(135deg,#fff,#EFF6FF);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.kicker{font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--muted)}h1{margin:2px 0 6px;color:var(--p);font-size:clamp(1.3rem,2.4vw,1.9rem);line-height:1.3}
+.tag{display:inline-block;border-radius:6px;padding:4px 12px;color:#fff;font-weight:700;font-size:.82rem;margin:0 6px 4px 0;background:linear-gradient(90deg,#EC4899,#F97316)}.tag.b{background:linear-gradient(90deg,#8B5CF6,#EC4899)}
+.btn{border:1px solid var(--border);border-radius:8px;padding:7px 13px;background:#fff;color:var(--muted);font-weight:700;font-size:.86rem;cursor:pointer}
+.xl{background:#ECFDF5;border-color:#A7F3D0;color:#047857}.big{background:linear-gradient(90deg,#059669,#14B8A6);color:#fff;border:0}
+.filters{border-top:4px solid #0EA5E9;padding:14px;margin:14px 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.filters label,.builder b{font-size:.82rem;font-weight:700;color:var(--muted)}select,input[type=number]{display:block;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;background:#fff}
+.range{display:flex;gap:6px}
+.tabs{display:flex;gap:7px;padding:9px;margin-bottom:14px;overflow-x:auto}
+.tabs button{white-space:nowrap;border:1px solid var(--border);background:#fff;border-radius:20px;padding:7px 16px;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{background:linear-gradient(90deg,#3B82F6,#0EA5E9);color:#fff;border-color:transparent;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.kpi{--c:#3B82F6;background:#fff;border:1px solid var(--border);border-top:4px solid var(--c);border-radius:12px;padding:13px;box-shadow:var(--sh)}
+.kpi:nth-child(6n+2){--c:#14B8A6}.kpi:nth-child(6n+3){--c:#8B5CF6}.kpi:nth-child(6n+4){--c:#EC4899}.kpi:nth-child(6n+5){--c:#F97316}.kpi:nth-child(6n){--c:#10B981}
+.kpi .t{font-size:.84rem;font-weight:600;color:var(--muted)}.kpi .v{font-size:1.7rem;font-weight:800;color:var(--c)}.kpi .s{font-size:.8rem;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;counter-reset:n}
+.card{--c:#14B8A6;border-top:4px solid var(--c);padding:15px;grid-column:span 12;min-width:0}.c6{grid-column:span 6}
+.head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+h3{margin:0;font-size:1.02rem;display:flex;gap:9px;align-items:center}
+h3:before{counter-increment:n;content:counter(n);width:28px;height:28px;flex:none;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:.85rem}
+.chart{position:relative}.an{margin-top:10px;background:#F8FAFC;border:1px solid var(--border);border-left:4px solid var(--c);border-radius:8px;padding:9px 12px;font-size:.86rem}.an b{color:var(--p)}
+details{margin-top:10px;border:1px solid var(--border);border-radius:8px}summary{padding:8px 12px;cursor:pointer;background:#F8FAFC;font-weight:700;font-size:.86rem}
+.wrap{overflow:auto;max-height:480px;border:1px solid var(--border);border-radius:10px}details .wrap{border:0;max-height:300px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:.86rem}th,td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:left}
+th{position:sticky;top:0;background:#EFF6FF;white-space:nowrap}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:hover{background:#F0F9FF}tr.tot td{background:#DBEAFE;font-weight:800;position:sticky;bottom:0}
+.builder{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px}.builder label{margin-right:10px;white-space:nowrap}
+.note{background:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid #F59E0B;border-radius:8px;padding:10px 14px;font-size:.88rem;grid-column:span 12}
+footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
+@media(max-width:1100px){.c6{grid-column:span 12}}@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{@page{size:A4 landscape;margin:8mm}.np,.btn,.filters,.tabs{display:none!important}.wrap{max-height:none;overflow:visible}body{background:#fff}th,.tot td{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="header">
+ <div><div class="kicker">จังหวัดแม่ฮ่องสอน | POPULATION TARGET DASHBOARD</div><h1>👥 ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ</h1><span class="tag b" id="tagP">…</span><span class="tag" id="tagS">แหล่งข้อมูล: HDC · Type 1, 3</span></div>
+ <div class="np"><button class="btn big" id="xlAll">⬇ Excel ทุกมิติ</button> <button class="btn" id="home">⌂ หน้าหลัก</button> <button class="btn" onclick="print()">🖨 Print / PDF</button></div>
+</header>
+<div class="filters np">
+ <label>รอบข้อมูล<select id="fP"></select></label><label>อำเภอ<select id="fA"></select></label><label>ตำบล (ที่ตั้งหน่วยบริการ)<select id="fM"></select></label><label>หน่วยบริการ<select id="fU"></select></label>
+ <label>ประเภทประชากร<select id="fT"><option value="13">Type 1 + 3</option><option value="1">Type 1</option><option value="3">Type 3</option></select></label>
+ <label>กลุ่มเป้าหมาย<select id="fG"></select></label><label>ช่วงอายุเอง (ปี)<span class="range"><input id="lo" type="number" min="0" placeholder="ตั้งแต่"><input id="hi" type="number" min="0" placeholder="ถึง"></span></label>
+</div>
+<nav class="tabs np" id="tabs" role="tablist"></nav>
+<div class="kpis" id="kpis"></div>
+<main class="grid" id="main"></main>
+<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261222135841</span></footer>
+</div>
+<script src="vendor/chart.umd.js"></script><script src="vendor/chartjs-plugin-datalabels.min.js"></script><script src="vendor/xlsx.bundle.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id),nf=v=>typeof v==="number"?v.toLocaleString("th-TH",{maximumFractionDigits:1}):v,pc=(a,b)=>b?(a/b*100).toFixed(1)+"%":"–";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MONTHS="มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม".split(" ");
+const plabel=p=>MONTHS[+p.slice(5)-1]+" "+p.slice(0,4);
+const COL=["#8B5CF6","#14B8A6","#F97316","#3B82F6","#EC4899","#F59E0B","#10B981","#0EA5E9","#6366F1","#A855F7"];
+const GR=[["all","ทุกกลุ่มอายุ",0,999],["g1","เด็กปฐมวัย 0–5 ปี",0,5],["g2","วัยเรียน 6–14 ปี",6,14],["g3","วัยรุ่น-เยาวชน 15–34 ปี",15,34],["g4","วัยทำงาน 35–59 ปี",35,59],["g5","ผู้สูงอายุ 60 ปีขึ้นไป",60,120],["w","วัยแรงงาน 15–59 ปี",15,59],["n35","35 ปีขึ้นไป",35,120],["x","อายุเกิน 120 ปี (ตรวจสอบ)",121,999],["c","กำหนดเอง",0,999]];
+const AG=[["0–5 ปี",0,5],["6–14 ปี",6,14],["15–34 ปี",15,34],["35–59 ปี",35,59],["60+ ปี",60,120],["อายุ >120",121,999]];
+const BANDS=[];for(let a=0;a<85;a+=5)BANDS.push([a+"–"+(a+4),a,a+4]);BANDS.push(["85–120",85,120],["อายุ >120",121,999]);
+const TABS=[["over","📊 ภาพรวม"],["age","🧬 โครงสร้างอายุ"],["amp","🗺️ รายอำเภอ"],["unit","🏥 รายหน่วยบริการ"],["target","🎯 กลุ่มเป้าหมาย"],["export","📤 กรองและส่งออก"],["trend","📈 แนวโน้ม"],["quality","🔎 คุณภาพข้อมูล"]];
+let DB,S,tab="over",CH=[],SHEETS=[];
+const P=()=>DB.periods.find(p=>p.period===S.p);
+/* หน่วย: {ac,a,mc,m,h,n,d:[[อายุ,t1,t3]]} */
+function prep(p){if(!p.u)p.u=p.units.map(u=>({ac:u[0],a:u[1],mc:u[2],m:u[3],h:u[4],n:u[5],d:Array.from({length:u[6].length/3},(_,i)=>u[6].slice(i*3,i*3+3))}));return p.u;}
+function range(){if(S.g==="c")return[S.lo===""?0:+S.lo,S.hi===""?999:+S.hi];const g=GR.find(x=>x[0]===S.g);return[g[2],g[3]];}
+/* ผลรวมในช่วงอายุ [lo,hi] ตัดกับตัวกรองอายุเสมอ */
+function sum(us,lo=0,hi=999,t=S.t){const[x,y]=range();lo=Math.max(lo,x);hi=Math.min(hi,y);let n=0;for(const u of us)for(const r of u.d)if(r[0]>=lo&&r[0]<=hi)n+=t==="1"?r[1]:t==="3"?r[2]:r[1]+r[2];return n;}
+const units=(p=P())=>prep(p).filter(u=>(!S.a||u.a===S.a)&&(!S.m||u.m===S.m)&&(!S.u||u.h===S.u));
+const by=(us,key)=>{const m=new Map();us.forEach(u=>{const k=u[key];if(!m.has(k))m.set(k,[]);m.get(k).push(u);});return[...m];};
+const short=n=>n.replace("โรงพยาบาลส่งเสริมสุขภาพตำบล","รพ.สต.").replace("สถานบริการสาธารณสุขชุมชน","สสช.").replace("โรงพยาบาล","รพ.");
+const glabel=()=>S.g==="c"?"อายุ "+(S.lo||0)+"–"+(S.hi===""?"สูงสุด":S.hi)+" ปี":GR.find(x=>x[0]===S.g)[1];
+const context=()=>"รอบ "+plabel(S.p)+" | "+(S.a||"ทุกอำเภอ")+(S.m?" | ต."+S.m:"")+(S.u?" | "+(units()[0]?.n||""):"")+" | Type "+(S.t==="13"?"1+3":S.t)+" | "+glabel();
+
+/* ---------- Excel ---------- */
+const bd={style:"thin",color:{rgb:"CBD5E1"}},BD={top:bd,bottom:bd,left:bd,right:bd};
+function ws_(title,aoa){const ws=XLSX.utils.aoa_to_sheet([[title],[context()+" | แหล่งข้อมูล HDC"],[],...aoa]),n=aoa[0].length;
+ ws["!cols"]=aoa[0].map((h,c)=>({wch:Math.min(60,aoa.slice(0,500).reduce((m,r)=>Math.max(m,String(r[c]??"").length),8)+2)}));
+ ws["!merges"]=[0,1].map(r=>({s:{r,c:0},e:{r,c:Math.max(1,n-1)}}));ws.A1.s={font:{bold:true,sz:14,color:{rgb:"1D4ED8"}}};
+ aoa.forEach((row,i)=>row.forEach((v,c)=>{const x=ws[XLSX.utils.encode_cell({r:i+3,c})];if(!x)return;const tot=row[0]==="รวมทั้งหมด";
+  x.s={border:BD,font:{bold:!i||tot,color:{rgb:i?"1E293B":"FFFFFF"}}};if(!i)x.s.fill={fgColor:{rgb:"2563EB"}};else if(tot)x.s.fill={fgColor:{rgb:"DBEAFE"}};if(typeof v==="number")x.z=Number.isInteger(v)?"#,##0":"#,##0.0";}));
+ return ws;}
+function save(list,key){const wb=XLSX.utils.book_new(),used={};list.forEach(([t,a])=>{let n=t.replace(/[\[\]:*?\/\\]/g," ").slice(0,28);if(used[n])n+=" "+(++used[n]);else used[n]=1;XLSX.utils.book_append_sheet(wb,ws_(t,a),n);});XLSX.writeFile(wb,"MHS_population_"+S.p+"_"+key+".xlsx",{compression:true});}
+
+/* ---------- การ์ด ---------- */
+function htmlTable(aoa,textCols,limit){const rows=aoa.slice(1),cut=limit&&rows.length>limit?rows.slice(0,limit):rows;
+ return'<div class="wrap"><table><thead><tr>'+aoa[0].map((h,i)=>'<th class="'+(i>=textCols?"num":"")+'">'+esc(h)+'</th>').join("")+'</tr></thead><tbody>'+cut.map(r=>'<tr class="'+(r[0]==="รวมทั้งหมด"?"tot":"")+'">'+r.map((v,i)=>'<td class="'+(i>=textCols?"num":"")+'">'+esc(i>=textCols?nf(v):v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'+(cut.length<rows.length?'<div style="padding:6px 10px">แสดง '+nf(limit)+' จาก '+nf(rows.length)+' แถว (Excel ได้ครบทุกแถว)</div>':"");}
+function card(title,color,half,html){const el=document.createElement("article");el.className="card"+(half?" c6":"");el.style.setProperty("--c",color);el.innerHTML='<div class="head"><h3>'+esc(title)+'</h3></div>'+html;$("main").appendChild(el);return el;}
+function xlButton(el,title,aoa,key){const b=document.createElement("button");b.className="btn xl np";b.textContent="⬇ ส่งออก Excel";b.onclick=()=>save([[title,aoa]],key);el.querySelector(".head").appendChild(b);SHEETS.push([title,aoa]);}
+function tableCard(title,color,aoa,textCols=1,half=false,limit=0){xlButton(card(title,color,half,htmlTable(aoa,textCols,limit)),title,aoa,"table");}
+/* กราฟ + บทวิเคราะห์ + ตารางข้อมูล + Excel */
+function chart(title,color,labels,sets,o={}){
+ const h=o.horizontal?Math.max(260,labels.length*(o.stacked?30:30*Math.max(1,sets.length*.7))+80):340;
+ const aoa=[[o.dim||"รายการ",...sets.map(s=>s.label)],...labels.map((l,i)=>[l,...sets.map(s=>s.data[i])])];
+ const el=card(title,color,o.half,'<div class="chart" style="height:'+h+'px"><canvas></canvas></div><div class="an"><b>วิเคราะห์กราฟ:</b> '+analyze(labels,sets,o)+'</div><details'+(o.open?" open":"")+'><summary>ตารางข้อมูลที่ใช้ในกราฟ ('+labels.length+' แถว)</summary>'+htmlTable(aoa,1)+'</details>');
+ xlButton(el,title,aoa,"chart");
+ const dn=o.type==="doughnut",line=o.type==="line",total=sets[0].data.reduce((a,b)=>a+b,0);
+ CH.push(new Chart(el.querySelector("canvas"),{type:o.type||"bar",data:{labels,datasets:sets.map((s,i)=>({label:s.label,data:s.data,backgroundColor:dn?COL:line?(s.color||COL[i])+"33":s.color||COL[i],borderColor:dn?"#fff":s.color||COL[i],borderWidth:line?2.5:dn?2:0,borderRadius:dn||line?0:6,fill:line&&sets.length===1,tension:.25,pointRadius:labels.length>40?1.5:4}))},
+  options:{indexAxis:o.horizontal?"y":"x",cutout:dn?"58%":undefined,layout:{padding:{top:22,right:o.horizontal?55:8}},
+   plugins:{legend:{display:dn||sets.length>1,position:dn?"right":"bottom"},datalabels:{display:c=>dn?c.dataset.data[c.dataIndex]/total>.04:!(line&&labels.length>25)&&!(sets.length>3&&!o.stacked)&&(!o.stacked||c.dataset.data[c.dataIndex]>(o.percent?6:1500)),
+     anchor:dn||o.stacked?"center":"end",align:dn||o.stacked?"center":"end",clamp:true,color:dn||o.stacked?"#fff":"#334155",font:{size:10,weight:"700"},formatter:v=>dn?pc(v,total):nf(v)}},
+   scales:dn?{}:{x:{stacked:!!o.stacked},y:{stacked:!!o.stacked},[o.horizontal?"x":"y"]:{stacked:!!o.stacked,beginAtZero:true,max:o.percent?100:undefined,grace:o.percent?0:"8%"}}}}));
+}
+function analyze(labels,sets,o){
+ if(o.note)return o.note;
+ const idx=labels.map((l,i)=>i).filter(i=>!/ไม่ระบุ|>120/.test(labels[i]));if(!idx.length)return"ไม่มีข้อมูลตามตัวกรอง";
+ const val=i=>o.stacked&&!o.percent?sets.reduce((a,s)=>a+s.data[i],0):sets[0].data[i];
+ const hi=idx.reduce((a,i)=>val(i)>val(a)?i:a,idx[0]),lo=idx.reduce((a,i)=>val(i)<val(a)?i:a,idx[0]);
+ const u=o.unit||"คน",name=o.percent?" ("+esc(sets[0].label)+")":"";
+ return"สูงสุด <b>"+esc(labels[hi])+"</b> "+nf(val(hi))+" "+u+name+(idx.length>1?" · ต่ำสุด <b>"+esc(labels[lo])+"</b> "+nf(val(lo))+" "+u:"");
+}
+const S1=(data,color,label="จำนวน (คน)")=>[{label,data,color}];
+const groupSets=list=>AG.slice(0,5).map((g,i)=>({label:g[0],data:list.map(([,us])=>sum(us,g[1],g[2])),color:["#3B82F6","#14B8A6","#F59E0B","#EC4899","#8B5CF6"][i]}));
+const pctSets=sets=>sets.map(s=>({...s,data:s.data.map((v,i)=>{const t=sets.reduce((a,x)=>a+x.data[i],0);return t?Math.round(v/t*1000)/10:0;})}));
+const HEAD=["Type 1","Type 3","รวม",...AG.map(g=>g[0])];
+const nums=us=>[sum(us,0,999,"1"),sum(us,0,999,"3"),sum(us,0,999,"13"),...AG.map(g=>sum(us,g[1],g[2]))];
+/* ดัชนีโครงสร้างอายุ (ใช้ทุกอายุ ≤120 ไม่ขึ้นกับตัวกรองอายุ) */
+function indices(us){const g=S.g,lo=S.lo,hi=S.hi;S.g="all";const c=sum(us,0,14),w=sum(us,15,59),e=sum(us,60,120),all=c+w+e;
+ const ages=new Array(121).fill(0);us.forEach(u=>u.d.forEach(r=>{if(r[0]<=120)ages[r[0]]+=S.t==="1"?r[1]:S.t==="3"?r[2]:r[1]+r[2];}));let k=0,med=0;for(;med<121;med++){k+=ages[med];if(k*2>=all)break;}
+ S.g=g;S.lo=lo;S.hi=hi;const r=(a,b)=>b?Math.round(a/b*1000)/10:0;return{c,w,e,all,dep:r(c+e,w),aging:r(e,c),elder:r(e,all),med:all?med:0};}
+
+/* ---------- แท็บ ---------- */
+const VIEW={
+over(us){const am=by(us,"a"),tot=sum(us);
+ chart("ประชากรรายอำเภอ","#8B5CF6",am.map(x=>x[0]),S1(am.map(x=>sum(x[1])),"#8B5CF6"),{half:true,horizontal:true,dim:"อำเภอ"});
+ chart("สัดส่วนกลุ่มวัย","#EC4899",AG.map(g=>g[0]),S1(AG.map(g=>sum(us,g[1],g[2])),null),{half:true,type:"doughnut",dim:"กลุ่มวัย"});
+ chart("ประชากร Type 1 และ Type 3 รายอำเภอ","#0EA5E9",am.map(x=>x[0]),[{label:"Type 1",data:am.map(x=>sum(x[1],0,999,"1")),color:"#3B82F6"},{label:"Type 3",data:am.map(x=>sum(x[1],0,999,"3")),color:"#F97316"}],{stacked:true,dim:"อำเภอ",note:"เปรียบเทียบองค์ประกอบทะเบียนประชากรรายอำเภอ (กราฟนี้แสดงทั้งสอง Type เสมอ)"});
+ tableCard("สรุปรายอำเภอ","#14B8A6",[["อำเภอ",...HEAD],...am.map(([a,l])=>[a,...nums(l)]),["รวมทั้งหมด",...nums(us)]]);},
+age(us){const b=BANDS.slice(0,-1);
+ chart("โครงสร้างอายุ ช่วงละ 5 ปี","#0EA5E9",b.map(x=>x[0]),S1(b.map(x=>sum(us,x[1],x[2])),"#0EA5E9"),{dim:"ช่วงอายุ"});
+ chart("โครงสร้างอายุ 5 ปี (แนวปิรามิดรวมเพศ)","#8B5CF6",b.map(x=>x[0]).reverse(),S1(b.map(x=>sum(us,x[1],x[2])).reverse(),"#8B5CF6"),{horizontal:true,half:true,dim:"ช่วงอายุ"});
+ const am=by(us,"a");chart("โครงสร้างกลุ่มวัยรายอำเภอ (ร้อยละ)","#EC4899",am.map(x=>x[0]),pctSets(groupSets(am)).map(s=>s),{horizontal:true,stacked:true,percent:true,half:true,unit:"%",dim:"อำเภอ"});
+ const ages=[...Array(101).keys()];chart("ประชากรรายอายุ 0–100 ปี","#14B8A6",ages.map(String),S1(ages.map(a=>sum(us,a,a)),"#14B8A6"),{type:"line",dim:"อายุ (ปี)"});
+ const rows=am.concat([["รวมทั้งหมด",us]]).map(([a,l])=>{const x=indices(l);return[a,x.all,x.c,x.w,x.e,x.elder,x.dep,x.aging,x.med];});
+ tableCard("ดัชนีโครงสร้างประชากร","#F97316",[["อำเภอ","ประชากร ≤120 ปี","เด็ก 0–14","วัยแรงงาน 15–59","สูงอายุ 60+","ร้อยละผู้สูงอายุ","อัตราส่วนพึ่งพิงรวม","ดัชนีการสูงวัย","อายุมัธยฐาน (ปี)"],...rows]);
+ tableCard("ตารางช่วงอายุ 5 ปี × อำเภอ","#3B82F6",[["ช่วงอายุ",...am.map(x=>x[0]),"รวม"],...BANDS.map(x=>[x[0],...am.map(y=>sum(y[1],x[1],x[2])),sum(us,x[1],x[2])]),["รวมทั้งหมด",...am.map(y=>sum(y[1])),sum(us)]]);},
+amp(us){const am=by(us,"a"),names=am.map(x=>x[0]),ix=am.map(x=>indices(x[1]));
+ chart("กลุ่มวัยรายอำเภอ (คน)","#8B5CF6",names,groupSets(am),{stacked:true,dim:"อำเภอ"});
+ chart("ร้อยละผู้สูงอายุ 60+ รายอำเภอ","#EC4899",names,S1(ix.map(x=>x.elder),"#EC4899","ร้อยละ"),{half:true,unit:"%",dim:"อำเภอ"});
+ chart("อัตราส่วนพึ่งพิงรวม (ต่อวัยแรงงาน 100 คน)","#F97316",names,S1(ix.map(x=>x.dep),"#F97316","อัตราส่วน"),{half:true,unit:"",dim:"อำเภอ"});
+ const tb=by(us,"m");chart("ประชากรตามตำบลที่ตั้งหน่วยบริการ","#14B8A6",tb.map(x=>x[0]),S1(tb.map(x=>sum(x[1])),"#14B8A6"),{horizontal:true,dim:"ตำบล"});
+ tableCard("สรุปรายอำเภอ / ตำบล","#3B82F6",[["อำเภอ","ตำบล",...HEAD],...am.flatMap(([a,l])=>by(l,"m").map(([m,x])=>[a,m,...nums(x)])),["รวมทั้งหมด","",...nums(us)]],2);},
+unit(us){const l=us.map(u=>[u,sum([u])]).sort((a,b)=>b[1]-a[1]),name=x=>x[0].h==="0"?"ไม่ระบุหน่วยบริการ":short(x[0].n),top=l.filter(x=>x[0].h!=="0").slice(0,20);
+ chart("หน่วยบริการที่มีประชากรสูงสุด 20 อันดับ","#F97316",top.map(name),S1(top.map(x=>x[1]),"#F97316"),{horizontal:true,dim:"หน่วยบริการ"});
+ chart("กลุ่มวัยรายหน่วยบริการ (คน)","#8B5CF6",l.map(name),groupSets(l.map(x=>[name(x),[x[0]]])),{horizontal:true,stacked:true,dim:"หน่วยบริการ"});
+ tableCard("สรุปรายหน่วยบริการ","#3B82F6",[["รหัส","หน่วยบริการ","อำเภอ","ตำบล",...HEAD],...us.map(u=>[u.h,u.n,u.a,u.m,...nums([u])]),["รวมทั้งหมด","","","",...nums(us)]],4);},
+target(us){const T=[["เด็ก 0–5 ปี (พัฒนาการ/โภชนาการ)",0,5],["เด็กอายุ 0 ปี",0,0],["เด็กอายุ 1 ปี",1,1],["เด็กอายุ 2 ปี",2,2],["เด็กอายุ 3 ปี",3,3],["เด็กอายุ 5 ปี",5,5],["วัยเรียน 6–14 ปี",6,14],["วัยรุ่น 15–19 ปี",15,19],["15 ปีขึ้นไป",15,120],["35 ปีขึ้นไป",35,120],["35–59 ปี",35,59],["50–70 ปี",50,70],["ผู้สูงอายุ 60 ปีขึ้นไป",60,120],["ผู้สูงอายุ 70 ปีขึ้นไป",70,120],["ผู้สูงอายุ 80 ปีขึ้นไป",80,120]],am=by(us,"a");
+ chart("จำนวนประชากรตามกลุ่มเป้าหมายบริการ","#10B981",T.map(x=>x[0]),S1(T.map(x=>sum(us,x[1],x[2])),"#10B981"),{horizontal:true,dim:"กลุ่มเป้าหมาย",note:"กลุ่มเป้าหมายซ้อนกันได้ จึงไม่ควรนำมารวมกัน · คัดตามอายุเท่านั้น (ไฟล์ไม่มีข้อมูลเพศ)"});
+ tableCard("กลุ่มเป้าหมาย × อำเภอ","#14B8A6",[["กลุ่มเป้าหมาย",...am.map(x=>x[0]),"รวม"],...T.map(t=>[t[0],...am.map(y=>sum(y[1],t[1],t[2])),sum(us,t[1],t[2])])]);
+ tableCard("กลุ่มเป้าหมายรายหน่วยบริการ","#3B82F6",[["หน่วยบริการ","อำเภอ",...T.map(t=>t[0])],...us.map(u=>[u.n,u.a,...T.map(t=>sum([u],t[1],t[2]))]),["รวมทั้งหมด","",...T.map(t=>sum(us,t[1],t[2]))]],2);},
+export(us){buildExport(us);},
+trend(){const ps=[...DB.periods].reverse(),lb=ps.map(p=>plabel(p.period)),list=ps.map(p=>units(p));
+ if(ps.length<2)$("main").insertAdjacentHTML("beforeend",'<div class="note">ขณะนี้มีข้อมูล 1 รอบ กราฟแนวโน้มจะเปรียบเทียบได้เมื่อผู้ดูแลนำเข้าข้อมูลเดือนถัดไป</div>');
+ chart("แนวโน้มประชากรรวม","#8B5CF6",lb,S1(list.map(l=>sum(l)),"#8B5CF6"),{type:"line",dim:"รอบข้อมูล"});
+ chart("แนวโน้มกลุ่มวัย","#14B8A6",lb,groupSets(lb.map((n,i)=>[n,list[i]])),{dim:"รอบข้อมูล"});
+ const names=[...new Set(list.flat().map(u=>u.a))];chart("แนวโน้มรายอำเภอ","#F97316",lb,names.map((a,i)=>({label:a,data:list.map(l=>sum(l.filter(u=>u.a===a))),color:COL[i]})),{type:"line",dim:"รอบข้อมูล",note:"เปรียบเทียบจำนวนรายอำเภอตามรอบข้อมูลที่นำเข้า"});},
+quality(us){const am=by(us,"a"),un=us.filter(u=>u.h==="0"),old=a=>{let n=0;a.forEach(u=>u.d.forEach(r=>{if(r[0]>120)n+=r[1]+r[2];}));return n;},tu=a=>a.reduce((s,u)=>s+u.d.reduce((x,r)=>x+r[1]+r[2],0),0);
+ $("main").insertAdjacentHTML("beforeend",'<div class="note">ไม่ระบุอำเภอ/หน่วยบริการ <b>'+nf(tu(un))+'</b> คน · อายุเกิน 120 ปี <b>'+nf(old(us))+'</b> คน (ควรตรวจสอบวันเกิดในฐานข้อมูลต้นทาง) · วันที่ข้อมูลในไฟล์ '+esc(P().data_date)+' · ส่วนนี้ไม่ใช้ตัวกรองอายุและ Type</div>');
+ chart("จำนวนประชากรอายุเกิน 120 ปี รายอำเภอ","#F97316",am.map(x=>x[0]),S1(am.map(x=>old(x[1])),"#F97316"),{dim:"อำเภอ",note:"นับทั้ง Type 1 และ 3"});
+ const ages={};us.forEach(u=>u.d.forEach(r=>{if(r[0]>100){const a=ages[r[0]]||(ages[r[0]]=[0,0]);a[0]+=r[1];a[1]+=r[2];}}));
+ tableCard("รายการอายุเกิน 100 ปี","#EC4899",[["อายุ (ปี)","Type 1","Type 3","รวม"],...Object.keys(ages).map(Number).sort((a,b)=>a-b).map(a=>[String(a),ages[a][0],ages[a][1],ages[a][0]+ages[a][1]])]);}
+};
+
+/* ---------- กรองและส่งออกแบบกำหนดมิติ ---------- */
+const DIMS={period:"รอบข้อมูล",amp:"อำเภอ",tmb:"ตำบล",unit:"หน่วยบริการ",group:"กลุ่มวัย",band:"ช่วงอายุ 5 ปี",age:"อายุรายปี"};
+const SPLITS={none:"ไม่แยก (รวม)",type:"Type 1 / Type 3",group:"กลุ่มวัย",band:"ช่วงอายุ 5 ปี",amp:"อำเภอ"};
+let pick=new Set(["amp","unit"]),split="type",allP=false;
+function pivot(){
+ const[lo,hi]=range(),dims=Object.keys(DIMS).filter(k=>pick.has(k)),ps=allP?DB.periods:[P()],rows=new Map(),amps=[...new Set(prep(P()).map(u=>u.a))];
+ const find=(list,a)=>list.findIndex(g=>a>=g[1]&&a<=g[2]);
+ const cols=split==="type"?["Type 1","Type 3"]:split==="group"?AG.map(g=>g[0]):split==="band"?BANDS.map(g=>g[0]):split==="amp"?amps:[];
+ for(const p of ps)for(const u of units(p))for(const[a,t1,t3]of u.d){if(a<lo||a>hi)continue;const v=S.t==="1"?t1:S.t==="3"?t3:t1+t3;if(!v)continue;
+  const key=dims.map(k=>k==="period"?plabel(p.period):k==="amp"?u.a:k==="tmb"?u.m:k==="unit"?u.n:k==="group"?AG[find(AG,a)][0]:k==="band"?BANDS[find(BANDS,a)][0]:a);
+  const id=JSON.stringify(key);let r=rows.get(id);if(!r){r={key,c:cols.map(()=>0),t:0};rows.set(id,r);}r.t+=v;
+  if(split==="type"){r.c[0]+=S.t==="3"?0:t1;r.c[1]+=S.t==="1"?0:t3;}else if(split==="group")r.c[find(AG,a)]+=v;else if(split==="band")r.c[find(BANDS,a)]+=v;else if(split==="amp")r.c[amps.indexOf(u.a)]+=v;}
+ const list=[...rows.values()],order={group:AG.map(g=>g[0]),band:BANDS.map(g=>g[0])};
+ if(dims.some(d=>order[d]||d==="age"))list.sort((x,y)=>{for(let i=0;i<dims.length;i++){const d=dims[i];if(x.key[i]===y.key[i])continue;if(d==="age")return x.key[i]-y.key[i];if(order[d])return order[d].indexOf(x.key[i])-order[d].indexOf(y.key[i]);return String(x.key[i]).localeCompare(String(y.key[i]),"th");}return 0;});
+ const head=dims.length?dims.map(d=>DIMS[d]):["รายการ"],tot=list.reduce((s,r)=>({c:s.c.map((v,i)=>v+r.c[i]),t:s.t+r.t}),{c:cols.map(()=>0),t:0});
+ return[[...head,...cols,"รวม"],...list.map(r=>[...(dims.length?r.key.map(String):["ทั้งหมด"]),...r.c,r.t]),["รวมทั้งหมด",...head.slice(1).map(()=>""),...tot.c,tot.t]];
+}
+function buildExport(){
+ const el=card("สร้างตารางตามมิติที่ต้องการ","#10B981",false,'<div class="builder np"><div><b>จัดกลุ่มตาม</b><br>'+Object.entries(DIMS).map(([k,v])=>'<label><input type="checkbox" value="'+k+'"'+(pick.has(k)?" checked":"")+'> '+v+'</label>').join("")+'</div><div><b>แยกคอลัมน์ตาม</b><select id="sp">'+Object.entries(SPLITS).map(([k,v])=>'<option value="'+k+'"'+(k===split?" selected":"")+'>'+v+'</option>').join("")+'</select></div><div><br><label><input type="checkbox" id="ap"'+(allP?" checked":"")+'> รวมทุกรอบข้อมูล</label></div></div><div id="pv"></div>');
+ const draw=()=>{if(allP)pick.add("period");const a=pivot(),dims=Math.max(1,pick.size);$("pv").innerHTML=htmlTable(a,dims,500);el.querySelector(".head .xl")?.remove();SHEETS=[];xlButton(el,"ข้อมูลตามมิติที่เลือก",a,"custom");};
+ el.querySelectorAll("input[value]").forEach(c=>c.onchange=()=>{c.checked?pick.add(c.value):pick.delete(c.value);draw();});
+ $("sp").onchange=e=>{split=e.target.value;draw();};$("ap").onchange=e=>{allP=e.target.checked;if(!allP)pick.delete("period");render();};draw();
+}
+
+/* ---------- render ---------- */
+function options(id,first,list,val){$(id).innerHTML=(first?'<option value="">'+first+'</option>':"")+list.map(([v,t])=>'<option value="'+esc(v)+'">'+esc(t)+'</option>').join("");$(id).value=val;}
+function render(){
+ const all=prep(P()),inA=all.filter(u=>!S.a||u.a===S.a),inM=inA.filter(u=>!S.m||u.m===S.m),uniq=a=>[...new Set(a)].map(x=>[x,x]);
+ options("fA","ทุกอำเภอ",uniq(all.map(u=>u.a)),S.a);options("fM","ทุกตำบล",uniq(inA.map(u=>u.m)),S.m);options("fU","ทุกหน่วยบริการ",inM.map(u=>[u.h,u.n]),S.u);
+ $("tagP").textContent=plabel(S.p);$("tagS").textContent="แหล่งข้อมูล: HDC · Type 1, 3 · วันที่ข้อมูล "+new Date(P().data_date+"T00:00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
+ $("tabs").innerHTML=TABS.map(([k,v])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(k===tab)+'">'+v+'</button>').join("");
+ CH.forEach(c=>c.destroy());CH=[];SHEETS=[];$("main").innerHTML="";
+ const us=units(),tot=sum(us),x=indices(us);
+ $("kpis").innerHTML=[["ประชากรที่เลือก",tot,glabel()],["หน่วยบริการ",us.filter(u=>u.h!=="0").length,"แห่ง"],["Type 1",sum(us,0,999,"1"),"ในเขตและอยู่จริง"],["Type 3",sum(us,0,999,"3"),"อยู่จริง ทะเบียนบ้านนอกเขต"],["เด็ก 0–14 ปี",x.c,pc(x.c,x.all)+" ของประชากร"],["วัยแรงงาน 15–59 ปี",x.w,pc(x.w,x.all)+" ของประชากร"],["ผู้สูงอายุ 60+ ปี",x.e,pc(x.e,x.all)+" ของประชากร"],["อัตราส่วนพึ่งพิงรวม",x.dep,"อายุมัธยฐาน "+x.med+" ปี"]].map(k=>'<div class="kpi"><div class="t">'+k[0]+'</div><div class="v">'+nf(k[1])+'</div><div class="s">'+esc(k[2])+'</div></div>').join("");
+ if(!us.length){$("main").innerHTML='<div class="note">ไม่มีข้อมูลตามตัวกรอง</div>';return;}
+ VIEW[tab](us);
+}
+function reset(){S={p:DB.periods[0].period,a:"",m:"",u:"",t:"13",g:"all",lo:"",hi:""};tab="over";pick=new Set(["amp","unit"]);split="type";allP=false;$("fT").value="13";$("fG").value="all";$("lo").value=$("hi").value="";$("fP").value=S.p;render();}
+Chart.register(ChartDataLabels);Chart.defaults.font.family='"Noto Sans Thai","Leelawadee UI",sans-serif';Chart.defaults.color="#475569";Chart.defaults.maintainAspectRatio=false;
+options("fG","",GR.map(g=>[g[0],g[1]]),"all");
+$("fP").onchange=e=>{S.p=e.target.value;S.a=S.m=S.u="";render();};
+$("fA").onchange=e=>{S.a=e.target.value;S.m=S.u="";render();};
+$("fM").onchange=e=>{S.m=e.target.value;S.u="";render();};
+$("fU").onchange=e=>{S.u=e.target.value;render();};
+$("fT").onchange=e=>{S.t=e.target.value;render();};
+$("fG").onchange=e=>{S.g=e.target.value;if(S.g!=="c"){S.lo=S.hi="";$("lo").value=$("hi").value="";}render();};
+["lo","hi"].forEach(i=>$(i).onchange=e=>{S[i]=e.target.value;S.g=S.lo===""&&S.hi===""?"all":"c";$("fG").value=S.g;render();});
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(b){tab=b.dataset.t;render();}};
+$("home").onclick=()=>{reset();scrollTo({top:0,behavior:"smooth"});};
+$("xlAll").onclick=()=>{const keep=tab,list=[];for(const t of["over","age","amp","unit","target","quality"]){tab=t;render();list.push(...SHEETS);}tab=keep;render();save(list,"all");};
+fetch("data/population.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}).then(d=>{DB=d;options("fP","",d.periods.map(p=>[p.period,plabel(p.period)]),d.periods[0].period);reset();})
+.catch(e=>{$("main").innerHTML='<div class="note">โหลดข้อมูลไม่ได้ ('+esc(e.message)+') — หน้านี้ต้องเปิดผ่านเว็บ (GitHub Pages) ไม่ใช่ดับเบิลคลิกไฟล์</div>';});
+</script>
+</body></html>
