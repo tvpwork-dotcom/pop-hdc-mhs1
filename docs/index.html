@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="version_261222160000">
+<meta name="app-version" content="version_261223074000">
 <title>ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ ฐาน HDC</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -46,7 +46,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <body>
 <div class="app">
 <header class="header">
- <div><div class="kicker">จังหวัดแม่ฮ่องสอน | POPULATION TARGET DASHBOARD</div><h1>👥 ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ ฐาน HDC</h1><span class="tag b" id="tagP">…</span><span class="tag" id="tagS">แหล่งข้อมูล: HDC · Type 1, 3</span></div>
+ <div><div class="kicker">จังหวัดแม่ฮ่องสอน | POPULATION TARGET DASHBOARD</div><h1>👥 ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ ฐาน HDC</h1><span class="tag b" id="tagP">…</span><span class="tag" id="tagS">แหล่งข้อมูล: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก</span></div>
  <div class="np"><button class="btn big" id="xlAll">⬇ Excel ทุกมิติ</button> <button class="btn" id="adminBtn">🔐 เข้าสู่ระบบผู้ดูแล</button> <button class="btn" id="home">⌂ หน้าหลัก</button> <button class="btn" onclick="print()">🖨 Print / PDF</button></div>
 </header>
 <div class="filters np">
@@ -59,7 +59,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <nav class="tabs np" id="tabs" role="tablist"></nav>
 <div class="kpis" id="kpis"></div>
 <main class="grid" id="main"></main>
-<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261222160000</span></footer>
+<footer>พัฒนาโดย กลุ่มงานดิจิทัล สสจ.แม่ฮ่องสอน และกลุ่มงานประกันสุขภาพยุทธศาสตร์ โรงพยาบาลแม่สะเรียง<br>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261223074000</span></footer>
 </div>
 <script src="vendor/chart.umd.js"></script><script src="vendor/chartjs-plugin-datalabels.min.js"></script><script src="vendor/xlsx.bundle.js"></script>
 <script>
@@ -241,7 +241,7 @@ function render(){
  HEAD=["Type 1","Type 3","รวม",...(hs()?["ชาย","หญิง"]:[]),...AG.map(g=>g[0])];
  const all=prep(P()),inA=all.filter(u=>!S.a||u.a===S.a),inM=inA.filter(u=>!S.m||u.m===S.m),uniq=a=>[...new Set(a)].map(x=>[x,x]);
  options("fA","ทุกอำเภอ",uniq(all.map(u=>u.a)),S.a);options("fM","ทุกตำบล",uniq(inA.map(u=>u.m)),S.m);options("fU","ทุกหน่วยบริการ",inM.map(u=>[u.h,u.n]),S.u);
- $("tagP").textContent=plabel(S.p);$("tagS").textContent="แหล่งข้อมูล: HDC · Type 1, 3 · วันที่ข้อมูล "+new Date(P().data_date+"T00:00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
+ $("tagP").textContent=plabel(S.p);$("tagS").textContent="แหล่งข้อมูล: HDC · Type 1, 3 · Nation = 099 · ตัดข้อมูลคนตายออก · วันที่ข้อมูล "+new Date(P().data_date+"T00:00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
  $("tabs").innerHTML=TABS.map(([k,v])=>'<button role="tab" data-t="'+k+'" aria-selected="'+(k===tab)+'">'+v+'</button>').join("");
  CH.forEach(c=>c.destroy());CH=[];SHEETS=[];$("main").innerHTML="";
  const us=units(),tot=sum(us),x=indices(us),km=sexN(us,"m"),kf=sexN(us,"f");
