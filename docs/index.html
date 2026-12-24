@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="version_261223074500">
+<meta name="app-version" content="version_261224221000">
 <title>ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ ฐาน HDC</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,7 @@
 .tag{display:inline-block;border-radius:6px;padding:4px 12px;color:#fff;font-weight:700;font-size:.82rem;margin:0 6px 4px 0;background:linear-gradient(90deg,#EC4899,#F97316)}.tag.b{background:linear-gradient(90deg,#8B5CF6,#EC4899)}
 .dev{margin-top:4px;font-size:.86rem;font-weight:600;color:var(--muted)}
 .btn{border:1px solid var(--border);border-radius:8px;padding:7px 13px;background:#fff;color:var(--muted);font-weight:700;font-size:.86rem;cursor:pointer}
+.acts{display:flex;gap:6px;flex-wrap:wrap}.png{background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8}.btn:disabled{opacity:.6;cursor:default}
 .xl{background:#ECFDF5;border-color:#A7F3D0;color:#047857}.big{background:linear-gradient(90deg,#059669,#14B8A6);color:#fff;border:0}
 .filters{border-top:4px solid #0EA5E9;padding:14px;margin:14px 0 10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .filters label,.builder b{font-size:.82rem;font-weight:700;color:var(--muted)}select,input[type=number]{display:block;width:100%;padding:8px;border:1px solid #CBD5E1;border-radius:8px;background:#fff}
@@ -60,7 +61,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <nav class="tabs np" id="tabs" role="tablist"></nav>
 <div class="kpis" id="kpis"></div>
 <main class="grid" id="main"></main>
-<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261223074500</span></footer>
+<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261224221000</span></footer>
 </div>
 <script src="vendor/chart.umd.js"></script><script src="vendor/chartjs-plugin-datalabels.min.js"></script><script src="vendor/xlsx.bundle.js"></script>
 <script>
@@ -101,11 +102,76 @@ function ws_(title,aoa){const ws=XLSX.utils.aoa_to_sheet([[title],[context()+" |
  return ws;}
 function save(list,key){const seen=new Set();list=list.filter(([t,a])=>{const k=t+JSON.stringify(a);return!seen.has(k)&&seen.add(k);});const wb=XLSX.utils.book_new(),used={};list.forEach(([t,a])=>{let n=t.replace(/[\[\]:*?\/\\]/g," ").slice(0,28);if(used[n])n+=" "+(++used[n]);else used[n]=1;XLSX.utils.book_append_sheet(wb,ws_(t,a),n);});XLSX.writeFile(wb,"MHS_population_"+S.p+"_"+key+".xlsx",{compression:true});}
 
+/* ---------- PNG 16:9 (1920×1080) ---------- */
+const MS="ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" "),pshort=p=>MS[+p.slice(5)-1]+p.slice(0,4);
+const PNG={w:1920,h:1080,x:60,top:165,bot:990,max:40},FONT='"Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif';
+const span=f=>{const l=tab==="trend"||(tab==="export"&&allP)?DB.periods.map(p=>p.period).sort():[S.p],a=f(l[0]),b=f(l[l.length-1]);return a===b?a:a+" – "+b;};
+const source=()=>"แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. "+span(pshort);
+/* แท็บคุณภาพข้อมูลไม่ใช้ตัวกรอง Type เพศ และอายุ จึงไม่แสดงในภาพ */
+const subtitle=()=>{const c=context().split(" | ");c[0]="รอบ "+span(plabel);return["จังหวัดแม่ฮ่องสอน",...(tab==="quality"?c.slice(0,c.findIndex(x=>x.startsWith("Type "))):c)].join(" | ");};
+/* ย่อข้อความให้พอดีความกว้าง */
+function fit(g,t,w){t=String(t);if(g.measureText(t).width<=w)return t;while(t&&g.measureText(t+"…").width>w)t=t.slice(0,-1);return t+"…";}
+/* ตัดบรรทัดตามคำ (ภาษาไทยไม่มีช่องว่าง) */
+const words=t=>(window.Intl&&Intl.Segmenter?[...new Intl.Segmenter("th",{granularity:"word"}).segment(t)].map(s=>s.segment):t.split(/(?= )/)).reduce((a,s)=>{const p=a[a.length-1];if(p&&/[^ ]$/.test(p)&&/^[^ ]/.test(s)&&!(/[ก-๙]$/.test(p)&&/^[ก-๙]/.test(s)))a[a.length-1]+=s;else a.push(s);return a;},[]);
+function wrap(g,t,w){const out=[""];for(const s of words(String(t))){if(out[out.length-1]&&g.measureText((out[out.length-1]+s).trim()).width>w)out.push("");out[out.length-1]+=s;}return out.map(s=>s.trim());}
+/* พื้นภาพ: ชื่อเรื่อง ตัวกรองที่ใช้ และอ้างอิงแหล่งข้อมูล */
+function frame(title,color,page){const c=document.createElement("canvas"),W=PNG.w,H=PNG.h;c.width=W;c.height=H;const g=c.getContext("2d");
+ g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle=color;g.fillRect(0,0,W,12);g.textBaseline="middle";
+ g.fillStyle="#1E293B";g.font="700 42px "+FONT;g.fillText(fit(g,title,W-120),PNG.x,65);
+ g.fillStyle="#475569";g.font="400 24px "+FONT;g.fillText(fit(g,subtitle(),W-120),PNG.x,120);
+ g.fillStyle="#E2E8F0";g.fillRect(PNG.x,1012,W-120,2);g.fillStyle="#334155";g.font="600 26px "+FONT;g.fillText(source(),PNG.x,1045);
+ if(page){g.textAlign="right";g.font="400 24px "+FONT;g.fillStyle="#475569";g.fillText(page,W-PNG.x,1045);g.textAlign="left";}
+ return[c,g];}
+const pageText=(i,n,a,b,all)=>n>1?"ภาพ "+(i+1)+"/"+n+" (รายการ "+nf(a)+"–"+nf(b)+" จาก "+nf(all)+")":"";
+/* กราฟแนวนอนที่มีแท่งมากจะแบ่งหลายภาพ โดยใช้สเกลเดียวกัน */
+function chartPages(ch,title,color){
+ const cfg=ch.config,o=cfg.options,labels=cfg.data.labels,hz=o.indexAxis==="y",vis=cfg.data.datasets.filter((d,i)=>ch.isDatasetVisible(i)).length,per=!hz?1e9:o.scales?.x?.stacked||vis<2?30:15,n=Math.max(1,Math.ceil(labels.length/per)),size=Math.ceil(labels.length/n),k=1.6,w=PNG.w-120,h=PNG.bot-PNG.top;
+ return Array.from({length:n},(_,i)=>()=>{const a=i*size,b=Math.min(labels.length,a+size),[c,g]=frame(title,color,pageText(i,n,a+1,b,labels.length)),t=document.createElement("canvas");t.width=w/k;t.height=h/k;
+  const dl=o.plugins.datalabels,inside=cfg.type==="bar"&&o.scales?.x?.stacked&&dl.anchor==="center",room=c=>{const v=c.dataset.data[c.dataIndex],s=c.chart.scales[hz?"x":"y"],z=c.chart.chartArea;return v>0&&v/(s.max-s.min)*(hz?z.width:z.height)>(hz?nf(v).length*7+6:16);};
+  const opt={...o,responsive:false,animation:false,devicePixelRatio:k,events:[],plugins:{...o.plugins,datalabels:{...dl,...(inside?{display:room}:{}),font:{size:cfg.type==="doughnut"?16:labels.length>20&&hz?10.5:12.5,weight:"700"}}}};
+  if(hz)opt.scales={x:{...o.scales.x,...(n>1?{min:ch.scales.x.min,max:ch.scales.x.max}:{})},y:{...o.scales.y,ticks:{...o.scales.y?.ticks,autoSkip:false}}};
+  const p=new Chart(t,{type:cfg.type,data:{labels:labels.slice(a,b),datasets:cfg.data.datasets.map((d,j)=>({...d,data:d.data.slice(a,b),hidden:!ch.isDatasetVisible(j)}))},options:opt});
+  if(cfg.type==="doughnut")ch.data.labels.forEach((_,j)=>{if(!ch.getDataVisibility(j))p.toggleDataVisibility(j);});
+  p.update("none");g.drawImage(t,PNG.x,PNG.top,w,h);p.destroy();return c;});}
+/* ตารางที่ยาวหรือกว้างเกินจะแบ่งหลายภาพ หัวตารางและคอลัมน์ชื่อแสดงซ้ำทุกภาพ */
+function tablePages(aoa,title,color){
+ const head=aoa[0],body=aoa.slice(1).map(r=>r.map(v=>typeof v==="number"?nf(v):short(String(v??"")))),num=head.map((_,c)=>aoa.some((r,i)=>i&&typeof r[c]==="number")),texts=head.map((_,c)=>c).filter(c=>!num[c]),nums=head.map((_,c)=>c).filter(c=>num[c]);
+ const W=PNG.w-120,H=PNG.bot-PNG.top,g=document.createElement("canvas").getContext("2d");
+ const wide=(cs,b,F)=>{const wd=F*.9;g.font="700 "+F+"px "+FONT;return cs.map(c=>{const m=body.reduce((s,r)=>r[c].length>=s.length-3&&g.measureText(r[c]).width>g.measureText(s).width?r[c]:s,"");return Math.max(g.measureText(m).width,...words(head[c]).map(s=>g.measureText(s).width),g.measureText(head[c]).width/3)+wd;});};
+ const layout=(cs,F)=>{const ws=wide(cs,body,F),sum=ws.reduce((a,b)=>a+b,0),z=W/sum,cw=ws.map(v=>v*z);g.font="700 "+F+"px "+FONT;const hl=cs.map((c,i)=>wrap(g,head[c],cw[i]-F*.8)),hh=Math.max(...hl.map(l=>l.length))*F*1.35+F*.7,rh=F*1.75;return{cs,F,cw,hl,hh,rh,ok:sum<=W,cap:Math.max(1,Math.floor((H-hh)/rh))};};
+ const all=head.map((_,c)=>c);let L=[];
+ for(let F=30;F>=16&&!L.length;F--){const l=layout(all,F);if(l.ok&&body.length<=l.cap)L=[l];}
+ for(let F=20;F>=14&&!L.length;F--){const l=layout(all,F);if(l.ok)L=[l];}
+ if(!L.length){let cur=[];for(const c of nums){if(cur.length&&!layout([...texts,...cur,c],18).ok){L.push(layout([...texts,...cur],18));cur=[];}cur.push(c);}L.push(layout([...texts,...cur],18));}
+ const items=body.length-(body.length&&body[body.length-1][0]==="รวมทั้งหมด"?1:0),cap=Math.min(...L.map(l=>l.cap)),np=Math.max(1,Math.ceil(body.length/cap)),size=Math.ceil(body.length/np),n=np*L.length;
+ return Array.from({length:n},(_,i)=>()=>{const l=L[i%L.length],a=Math.floor(i/L.length)*size,rows=body.slice(a,a+size),[c,g]=frame(title,color,pageText(i,n,Math.min(a+1,items),Math.min(a+rows.length,items),items)),{F,cw,hh}=l,rh=Math.min(l.rh*1.35,(H-hh)/Math.max(size,1));let y=PNG.top;
+  const cell=(t,j,x,yy)=>{const r=num[l.cs[j]];g.textAlign=r?"right":"left";g.fillText(t,r?x+cw[j]-F*.4:x+F*.4,yy);};
+  g.fillStyle="#2563EB";g.fillRect(PNG.x,y,W,hh);g.fillStyle="#fff";g.font="700 "+F+"px "+FONT;
+  let x=PNG.x;l.hl.forEach((ls,j)=>{ls.forEach((s,q)=>cell(s,j,x,y+hh/2+(q-(ls.length-1)/2)*F*1.35));x+=cw[j];});y+=hh;
+  rows.forEach((r,q)=>{const tot=r[0]==="รวมทั้งหมด";g.fillStyle=tot?"#DBEAFE":q%2?"#F8FAFC":"#fff";g.fillRect(PNG.x,y,W,rh);g.fillStyle="#E2E8F0";g.fillRect(PNG.x,y+rh-1,W,1);
+   g.fillStyle="#1E293B";g.font=(tot?"700 ":"400 ")+F+"px "+FONT;x=PNG.x;l.cs.forEach((k,j)=>{cell(fit(g,r[k],cw[j]-F*.7),j,x,y+rh/2);x+=cw[j];});y+=rh;});
+  g.textAlign="left";return c;});}
+/* ภาพเดียวได้ไฟล์ .png หลายภาพรวมเป็น .zip */
+async function savePng(btn,make,key){const name="MHS_population_"+S.p+"_"+key,txt=btn.textContent;let pages;
+ btn.disabled=true;btn.textContent="กำลังสร้างภาพ…";
+ try{await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 24px "Noto Sans Thai"',"กA1"))).catch(()=>{});
+  pages=make();if(pages.length>PNG.max){if(!confirm("ตารางนี้แบ่งได้ "+nf(pages.length)+" ภาพ จะส่งออกเฉพาะ "+PNG.max+" ภาพแรก (ใช้ปุ่ม Excel หากต้องการครบทุกแถว)"))return;pages.length=PNG.max;}
+  const blobs=[];for(const p of pages){blobs.push(await new Promise((ok,no)=>p().toBlob(b=>b?ok(b):no(new Error("สร้างภาพไม่ได้")),"image/png")));}
+  let out=blobs[0],ext=".png";
+  if(blobs.length>1){const z=XLSX.CFB.utils.cfb_new({fileType:"zip"});for(let i=0;i<blobs.length;i++)XLSX.CFB.utils.cfb_add(z,name+"_"+String(i+1).padStart(2,"0")+".png",new Uint8Array(await blobs[i].arrayBuffer()));out=new Blob([new Uint8Array(XLSX.CFB.write(z,{fileType:"zip",type:"array"}))],{type:"application/zip"});ext=".zip";}
+  const a=document.createElement("a");a.href=URL.createObjectURL(out);a.download=name+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ }catch(e){alert("ส่งออก PNG ไม่สำเร็จ: "+e.message);}finally{btn.disabled=false;btn.textContent=txt;}}
+
 /* ---------- การ์ด ---------- */
 function htmlTable(aoa,textCols,limit){const rows=aoa.slice(1),cut=limit&&rows.length>limit?rows.slice(0,limit):rows;
  return'<div class="wrap"><table><thead><tr>'+aoa[0].map((h,i)=>'<th class="'+(i>=textCols?"num":"")+'">'+esc(h)+'</th>').join("")+'</tr></thead><tbody>'+cut.map(r=>'<tr class="'+(r[0]==="รวมทั้งหมด"?"tot":"")+'">'+r.map((v,i)=>'<td class="'+(i>=textCols?"num":"")+'">'+esc(i>=textCols?nf(v):v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'+(cut.length<rows.length?'<div style="padding:6px 10px">แสดง '+nf(limit)+' จาก '+nf(rows.length)+' แถว (Excel ได้ครบทุกแถว)</div>':"");}
 function card(title,color,half,html){const el=document.createElement("article");el.className="card"+(half?" c6":"");el.style.setProperty("--c",color);el.innerHTML='<div class="head"><h3>'+esc(title)+'</h3></div>'+html;$("main").appendChild(el);return el;}
-function xlButton(el,title,aoa,key){const b=document.createElement("button");b.className="btn xl np";b.textContent="⬇ ส่งออก Excel";b.onclick=()=>save([[title,aoa]],key);el.querySelector(".head").appendChild(b);SHEETS.push([title,aoa]);}
+/* ปุ่มส่งออกของการ์ด: PNG กราฟ (ถ้ามี) PNG ตาราง และ Excel */
+function xlButton(el,title,aoa,key){const box=document.createElement("div"),color=el.style.getPropertyValue("--c"),cv=el.querySelector("canvas"),id=tab+"_"+String([...$("main").children].indexOf(el)+1).padStart(2,"0");box.className="acts np";
+ const add=(t,c,f)=>{const b=document.createElement("button");b.type="button";b.className="btn "+c;b.textContent=t;b.onclick=()=>f(b);box.appendChild(b);};
+ if(cv)add("🖼 PNG กราฟ","png",b=>savePng(b,()=>chartPages(Chart.getChart(cv),title,color),id+"_chart"));
+ add("🖼 PNG ตาราง","png",b=>savePng(b,()=>tablePages(aoa,title,color),id+"_table"));
+ add("⬇ ส่งออก Excel","xl",()=>save([[title,aoa]],key));el.querySelector(".head").appendChild(box);SHEETS.push([title,aoa]);}
 function tableCard(title,color,aoa,textCols=1,half=false,limit=0){xlButton(card(title,color,half,htmlTable(aoa,textCols,limit)),title,aoa,"table");}
 /* กราฟ + บทวิเคราะห์ + ตารางข้อมูล + Excel */
 function chart(title,color,labels,sets,o={}){
@@ -230,7 +296,7 @@ function pivot(){
 }
 function buildExport(){
  const el=card("สร้างตารางตามมิติที่ต้องการ","#10B981",false,'<div class="builder np"><div><b>จัดกลุ่มตาม</b><br>'+Object.entries(DIMS).map(([k,v])=>'<label><input type="checkbox" value="'+k+'"'+(pick.has(k)?" checked":"")+'> '+v+'</label>').join("")+'</div><div><b>แยกคอลัมน์ตาม</b><select id="sp">'+Object.entries(SPLITS).map(([k,v])=>'<option value="'+k+'"'+(k===split?" selected":"")+'>'+v+'</option>').join("")+'</select></div><div><br><label><input type="checkbox" id="ap"'+(allP?" checked":"")+'> รวมทุกรอบข้อมูล</label></div></div><div id="pv"></div>');
- const draw=()=>{if(allP)pick.add("period");const a=pivot(),dims=Math.max(1,pick.size);$("pv").innerHTML=htmlTable(a,dims,500);el.querySelector(".head .xl")?.remove();SHEETS=[];xlButton(el,"ข้อมูลตามมิติที่เลือก",a,"custom");};
+ const draw=()=>{if(allP)pick.add("period");const a=pivot(),dims=Math.max(1,pick.size);$("pv").innerHTML=htmlTable(a,dims,500);el.querySelector(".head .acts")?.remove();SHEETS=[];xlButton(el,"ข้อมูลตามมิติที่เลือก",a,"custom");};
  el.querySelectorAll("input[value]").forEach(c=>c.onchange=()=>{c.checked?pick.add(c.value):pick.delete(c.value);draw();});
  $("sp").onchange=e=>{split=e.target.value;draw();};$("ap").onchange=e=>{allP=e.target.checked;if(!allP)pick.delete("period");render();};draw();
 }
