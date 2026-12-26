@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="app-version" content="version_261224221000">
+<meta name="app-version" content="version_261226135000">
 <title>ประชากรกลุ่มเป้าหมาย แยกรายหน่วยบริการ ฐาน HDC</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -61,7 +61,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:16px}
 <nav class="tabs np" id="tabs" role="tablist"></nav>
 <div class="kpis" id="kpis"></div>
 <main class="grid" id="main"></main>
-<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261224221000</span></footer>
+<footer>ประชากรกลุ่มเป้าหมาย จังหวัดแม่ฮ่องสอน · <span id="ver">version_261226135000</span></footer>
 </div>
 <script src="vendor/chart.umd.js"></script><script src="vendor/chartjs-plugin-datalabels.min.js"></script><script src="vendor/xlsx.bundle.js"></script>
 <script>
@@ -104,9 +104,10 @@ function save(list,key){const seen=new Set();list=list.filter(([t,a])=>{const k=
 
 /* ---------- PNG 16:9 (1920×1080) ---------- */
 const MS="ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย. ก.ค. ส.ค. ก.ย. ต.ค. พ.ย. ธ.ค.".split(" "),pshort=p=>MS[+p.slice(5)-1]+p.slice(0,4);
-const PNG={w:1920,h:1080,x:60,top:165,bot:990,max:40},FONT='"Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif';
+const PNG={w:1920,h:1080,x:60,top:165,bot:965,max:40},FONT='"Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif';
 const span=f=>{const l=tab==="trend"||(tab==="export"&&allP)?DB.periods.map(p=>p.period).sort():[S.p],a=f(l[0]),b=f(l[l.length-1]);return a===b?a:a+" – "+b;};
-const source=()=>"แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. "+span(pshort);
+const source=()=>"แหล่งข้อมูลประชากรเป้าหมาย: Person HDC. สสจ.มส. ข้อมูล ณ "+span(pshort);
+const CREDIT=document.querySelector(".dev").textContent;
 /* แท็บคุณภาพข้อมูลไม่ใช้ตัวกรอง Type เพศ และอายุ จึงไม่แสดงในภาพ */
 const subtitle=()=>{const c=context().split(" | ");c[0]="รอบ "+span(plabel);return["จังหวัดแม่ฮ่องสอน",...(tab==="quality"?c.slice(0,c.findIndex(x=>x.startsWith("Type "))):c)].join(" | ");};
 /* ย่อข้อความให้พอดีความกว้าง */
@@ -119,8 +120,8 @@ function frame(title,color,page){const c=document.createElement("canvas"),W=PNG.
  g.fillStyle="#fff";g.fillRect(0,0,W,H);g.fillStyle=color;g.fillRect(0,0,W,12);g.textBaseline="middle";
  g.fillStyle="#1E293B";g.font="700 42px "+FONT;g.fillText(fit(g,title,W-120),PNG.x,65);
  g.fillStyle="#475569";g.font="400 24px "+FONT;g.fillText(fit(g,subtitle(),W-120),PNG.x,120);
- g.fillStyle="#E2E8F0";g.fillRect(PNG.x,1012,W-120,2);g.fillStyle="#334155";g.font="600 26px "+FONT;g.fillText(source(),PNG.x,1045);
- if(page){g.textAlign="right";g.font="400 24px "+FONT;g.fillStyle="#475569";g.fillText(page,W-PNG.x,1045);g.textAlign="left";}
+ g.fillStyle="#E2E8F0";g.fillRect(PNG.x,983,W-120,2);g.fillStyle="#334155";g.font="600 26px "+FONT;g.fillText(source(),PNG.x,1014);g.font="400 22px "+FONT;g.fillText(CREDIT,PNG.x,1052);
+ if(page){g.textAlign="right";g.font="400 24px "+FONT;g.fillStyle="#475569";g.fillText(page,W-PNG.x,1014);g.textAlign="left";}
  return[c,g];}
 const pageText=(i,n,a,b,all)=>n>1?"ภาพ "+(i+1)+"/"+n+" (รายการ "+nf(a)+"–"+nf(b)+" จาก "+nf(all)+")":"";
 /* กราฟแนวนอนที่มีแท่งมากจะแบ่งหลายภาพ โดยใช้สเกลเดียวกัน */
